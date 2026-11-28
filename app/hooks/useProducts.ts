@@ -1,17 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Produto } from "../lib/products";
 
 type Resultado = {
   termo: string;
+  versao: number;
   produtos: Produto[];
   erro: string;
 };
 
 export function useProducts(busca: string, enabled = true) {
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  const [versao, setVersao] = useState(0);
   const termo = busca.trim();
+  const recarregar = useCallback(() => setVersao((atual) => atual + 1), []);
 
   useEffect(() => {
     if (!enabled) return;
@@ -30,12 +33,13 @@ export function useProducts(busca: string, enabled = true) {
         }
 
         if (!controller.signal.aborted) {
-          setResultado({ termo, produtos: dados, erro: "" });
+          setResultado({ termo, versao, produtos: dados, erro: "" });
         }
       } catch (error) {
         if (!controller.signal.aborted) {
           setResultado({
             termo,
+            versao,
             produtos: [],
             erro: error instanceof Error ? error.message : "Erro na busca.",
           });
@@ -47,13 +51,14 @@ export function useProducts(busca: string, enabled = true) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [termo, enabled]);
+  }, [termo, enabled, versao]);
 
-  const carregando = enabled && resultado?.termo !== termo;
+  const carregando = enabled && (resultado?.termo !== termo || resultado.versao !== versao);
 
   return {
     produtos: enabled && !carregando ? (resultado?.produtos ?? []) : [],
     carregando,
     erro: enabled && !carregando ? (resultado?.erro ?? "") : "",
+    recarregar,
   };
 }
