@@ -248,7 +248,7 @@ export default function FeedPage() {
         </section>
 
         {/* mercado */}
-        <section className="mb-12">
+        <section id="produtos" className="mb-12">
           <div className="flex justify-between items-baseline mb-6">
             <h2 className="text-2xl font-bold text-[#171918]">
               Produtos <span className="text-xs text-[#6735E8] font-normal">em Mercado</span>
