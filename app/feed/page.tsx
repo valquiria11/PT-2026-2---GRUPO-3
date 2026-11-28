@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import CartaoProduto from "../components/CartaoProduto";
 import { useProducts } from "../hooks/useProducts";
-import { imagemLoja, imagemProduto } from "../lib/products";
+import { imagemLoja, imagemProduto, type Produto } from "../lib/products";
 
 
 const CATEGORIAS = [
@@ -19,139 +19,6 @@ const CATEGORIAS = [
 ];
 
 
-const PRODUTOS_MERCADO = [
-  {
-    id: 1,
-    nome: "Brownie Meio A.",
-    preco: "R$4,70",
-    disponivel: true,
-    imagemUrl: "/produtos/brownie.png",
-    lojaSeloUrl: "/lojas/cjr.png",
-  },
-  {
-    id: 2,
-    nome: "Brownie Trad.",
-    preco: "R$3,80",
-    disponivel: false,
-    imagemUrl: "/produtos/browniet.png",
-    lojaSeloUrl: "/lojas/cjr.png",
-  },
-  {
-    id: 3,
-    nome: "Nozes",
-    preco: "R$29,99",
-    unidade: "/kg",
-    disponivel: true,
-    imagemUrl: "/produtos/nozes.png",
-    lojaSeloUrl: "/lojas/db.png",
-  },
-  {
-    id: 4,
-    nome: "Banana",
-    preco: "R$3,99",
-    unidade: "/kg",
-    disponivel: true,
-    imagemUrl: "/produtos/banana.png",
-    lojaSeloUrl: "/lojas/maumau.png",
-  },
-  {
-    id: 5,
-    nome: "Limão Siciliano",
-    preco: "R$17,99",
-    unidade: "/kg",
-    disponivel: false,
-    imagemUrl: "/produtos/limao.png",
-    lojaSeloUrl: "/lojas/maumau.png",
-  },
-];
-
-const PRODUTOS_BELEZA = [
-  {
-    id: 6,
-    nome: "Limpador Facial",
-    preco: "R$74,99",
-    disponivel: true,
-    imagemUrl: "/produtos/limpador.png",
-    lojaSeloUrl: "/lojas/creamy.png",
-  },
-  {
-    id: 7,
-    nome: "Blush",
-    preco: "R$199,99",
-    disponivel: false,
-    imagemUrl: "/produtos/blush.png",
-    lojaSeloUrl: "/lojas/rare.png",
-  },
-  {
-    id: 8,
-    nome: "Sérum Facial",
-    preco: "R$99,90",
-    disponivel: true,
-    imagemUrl: "/produtos/serum.png",
-    lojaSeloUrl: "/lojas/creamy.png",
-  },
-  {
-    id: 9,
-    nome: "Iluminador",
-    preco: "R$249,90",
-    disponivel: true,
-    imagemUrl: "/produtos/iluminador.png",
-    lojaSeloUrl: "/lojas/rare.png",
-  },
-  {
-    id: 10,
-    nome: "Body Splash",
-    preco: "R$179,99",
-    disponivel: false,
-    imagemUrl: "/produtos/bodysplash.png",
-    lojaSeloUrl: "/lojas/roots.png",
-  },
-];
-
-const PRODUTOS_MODA = [
-  {
-    id: 11,
-    nome: "Saia",
-    preco: "R$75,99",
-    disponivel: true,
-    imagemUrl: "/produtos/saia.png",
-    lojaSeloUrl: "/lojas/melina.png",
-  },
-  {
-    id: 12,
-    nome: "New Balance",
-    preco: "R$399,99",
-    disponivel: false,
-    imagemUrl: "/produtos/tenis.png",
-    lojaSeloUrl: "/lojas/fsh.png",
-  },
-  {
-    id: 13,
-    nome: "Bota",
-    preco: "R$115,90",
-    disponivel: true,
-    imagemUrl: "/produtos/bota.png",
-    lojaSeloUrl: "/lojas/fsh.png",
-  },
-  {
-    id: 14,
-    nome: "Bolsa",
-    preco: "R$349,90",
-    disponivel: true,
-    imagemUrl: "/produtos/bolsa.png",
-    lojaSeloUrl: "/lojas/melina.png",
-  },
-  {
-    id: 15,
-    nome: "Calça Jeans",
-    preco: "R$159,99",
-    disponivel: false,
-    imagemUrl: "/produtos/calca.png",
-    lojaSeloUrl: "/lojas/melina.png",
-  },
-];
-
-
 const LOJAS = [
   { id: 1, nome: "CJR", categoria: "mercado", logoUrl: "/lojas/cjr.png" },
   { id: 2, nome: "Rare Beauty", categoria: "beleza", logoUrl: "/lojas/rare.png" },
@@ -162,9 +29,27 @@ const LOJAS = [
   { id: 7, nome: "Creamy", categoria: "beleza", logoUrl: "/lojas/creamy.png" },
 ];
 
+function CartaoDoBanco({ produto }: { produto: Produto }) {
+  return (
+    <CartaoProduto
+      id={produto.id}
+      nome={produto.nome}
+      preco={produto.preco.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+      disponivel={produto.stock > 0}
+      imagemUrl={imagemProduto(produto) ?? ""}
+      lojaUrl={imagemLoja(produto.loja.logo_url)}
+      nomeLoja={produto.loja.nome}
+    />
+  );
+}
+
 export default function FeedPage() {
   const [busca, setBusca] = useState("");
-  const { produtos, carregando, erro } = useProducts(busca, busca.trim().length > 0);
+  const { produtos, carregando, erro } = useProducts(busca);
+  const produtosDaCategoria = (nome: string) =>
+    produtos.filter((produto) =>
+      produto.categoria.nome.toLocaleLowerCase("pt-BR") === nome.toLocaleLowerCase("pt-BR")
+    );
 
   return (
     <main className="min-h-screen bg-[#F7F4E8] overflow-x-hidden">
@@ -214,22 +99,16 @@ export default function FeedPage() {
             {!carregando && !erro && (
               <div className="flex gap-5 overflow-x-auto pb-4">
                 {produtos.map((produto) => (
-                  <CartaoProduto
-                    key={produto.id}
-                    id={produto.id}
-                    nome={produto.nome}
-                    preco={produto.preco.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                    disponivel={produto.stock > 0}
-                    imagemUrl={imagemProduto(produto) ?? ""}
-                    lojaUrl={imagemLoja(produto.loja.logo_url)}
-                    nomeLoja={produto.loja.nome}
-                  />
+                  <CartaoDoBanco key={produto.id} produto={produto} />
                 ))}
               </div>
             )}
           </section>
         ) : (
           <>
+        {carregando && <p role="status">Carregando produtos...</p>}
+        {erro && <p role="alert" className="text-[#C4002B]">{erro}</p>}
+        {!carregando && !erro && produtos.length === 0 && <p>Nenhum produto cadastrado.</p>}
 
         {/* categorias */}
         <section className="mb-12">
@@ -259,8 +138,8 @@ export default function FeedPage() {
           </div>
 
           <div className="flex gap-5 overflow-x-auto pb-4 scrollbar-none -mr-6 pr-6">
-            {PRODUTOS_MERCADO.map((prod) => (
-              <CartaoProduto key={prod.id} {...prod} />
+            {produtosDaCategoria("Mercado").map((produto) => (
+              <CartaoDoBanco key={produto.id} produto={produto} />
             ))}
           </div>
         </section>
@@ -277,8 +156,8 @@ export default function FeedPage() {
           </div>
 
           <div className="flex gap-5 overflow-x-auto pb-4 scrollbar-none -mr-6 pr-6">
-            {PRODUTOS_BELEZA.map((prod) => (
-              <CartaoProduto key={prod.id} {...prod} />
+            {produtosDaCategoria("Beleza").map((produto) => (
+              <CartaoDoBanco key={produto.id} produto={produto} />
             ))}
           </div>
         </section>
@@ -295,8 +174,8 @@ export default function FeedPage() {
           </div>
 
           <div className="flex gap-5 overflow-x-auto pb-4 scrollbar-none -mr-6 pr-6">
-            {PRODUTOS_MODA.map((prod) => (
-              <CartaoProduto key={prod.id} {...prod} />
+            {produtosDaCategoria("Moda").map((produto) => (
+              <CartaoDoBanco key={produto.id} produto={produto} />
             ))}
           </div>
         </section>

@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ChevronLeft, Star, ShoppingBag, Store, User } from "lucide-react";
-import { TODOS_PRODUTOS, Avaliacao } from "@/app/data/produtos";
+import { ChevronLeft, Star, User } from "lucide-react";
+import type { Avaliacao } from "@/app/data/produtos";
+import { imagemLoja, type Produto } from "@/app/lib/products";
 import RolagemHorizontal from "@/app/components/setaRolarProdutos";
 
 // só pra aparecer avaliação embaixo
@@ -27,31 +28,68 @@ const AVALIACOES_PADRAO: Avaliacao[] = [
   },
 ];
 
+type ProdutoDetalhe = Produto & { descricao: string | null };
+
+function imagemDaGaleria(url: string) {
+  if (!url.startsWith("/uploads/products/")) return url;
+  const arquivo = url.slice("/uploads/products/".length);
+  return `/api/product-image/${encodeURIComponent(arquivo)}`;
+}
+
 function ConteudoProduto() {
-  const params = useParams();
+  const params = useParams<{ id: string }>();
   const router = useRouter();
   const idProduto = Number(params.id);
+  const [produto, setProduto] = useState<ProdutoDetalhe | null>(null);
+  const [fotoSelecionada, setFotoSelecionada] = useState<{ produtoId: number; url: string } | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
 
-  // busca o produto clicado no Feed pelo ID da URL
-  const produto = TODOS_PRODUTOS.find((p) => p.id === idProduto);
+  useEffect(() => {
+    const controller = new AbortController();
 
-  // Galeria de miniaturas
-  const fotosGaleria =
-    produto?.galeria && produto.galeria.length > 0
-      ? produto.galeria
-      : produto
-      ? [produto.imagemUrl]
-      : [];
+    async function carregarProduto() {
+      try {
+        const resposta = await fetch(`/api/products/${idProduto}`, {
+          signal: controller.signal,
+        });
+        const dados = await resposta.json().catch(() => null);
 
-  const [fotoSelecionada, setFotoSelecionada] = useState<string>(
-    produto?.imagemUrl || ""
-  );
+        if (!resposta.ok) {
+          throw new Error(dados?.message || "Produto não encontrado.");
+        }
+        if (!dados || typeof dados.id !== "number") {
+          throw new Error("Resposta inválida do servidor.");
+        }
 
-  if (!produto) {
+        if (!controller.signal.aborted) setProduto(dados as ProdutoDetalhe);
+      } catch (falha) {
+        if (!controller.signal.aborted) {
+          setErro(falha instanceof Error ? falha.message : "Erro ao carregar produto.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setCarregando(false);
+      }
+    }
+
+    if (Number.isSafeInteger(idProduto) && idProduto > 0) {
+      void carregarProduto();
+    }
+
+    return () => controller.abort();
+  }, [idProduto]);
+
+  const idValido = Number.isSafeInteger(idProduto) && idProduto > 0;
+
+  if (carregando && idValido) {
+    return <main className="min-h-screen bg-[#F7F4E8] p-6">Carregando produto...</main>;
+  }
+
+  if (!produto || produto.id !== idProduto) {
     return (
       <main className="min-h-screen bg-[#F7F4E8] flex flex-col items-center justify-center p-6">
         <p className="text-xl font-bold text-[#171918] mb-4">
-          Produto não encontrado.
+          {idValido ? erro || "Produto não encontrado." : "Produto inválido."}
         </p>
         <Link
           href="/feed"
@@ -63,11 +101,14 @@ function ConteudoProduto() {
     );
   }
 
-  const imagemAtiva = fotoSelecionada || produto.imagemUrl;
-  const listaAvaliacoes =
-    produto.avaliacoes && produto.avaliacoes.length > 0
-      ? produto.avaliacoes
-      : AVALIACOES_PADRAO;
+  const fotosGaleria = [...produto.imagens]
+    .sort((a, b) => a.pedido - b.pedido)
+    .map((imagem) => imagemDaGaleria(imagem.image_url));
+  const imagemAtiva = fotoSelecionada?.produtoId === produto.id
+    ? fotoSelecionada.url
+    : fotosGaleria[0] || "";
+  const logoLoja = imagemLoja(produto.loja.logo_url);
+  const listaAvaliacoes = AVALIACOES_PADRAO;
 
   return (
     <main className="min-h-screen bg-[#F7F4E8] overflow-x-hidden">
@@ -89,7 +130,7 @@ function ConteudoProduto() {
               {fotosGaleria.map((foto, index) => (
                 <button
                   key={index}
-                  onClick={() => setFotoSelecionada(foto)}
+                  onClick={() => setFotoSelecionada({ produtoId: produto.id, url: foto })}
                   className={`relative w-24 h-24 md:w-28 md:h-28 rounded-3xl bg-white p-2 overflow-hidden shadow-sm border-2 transition-all cursor-pointer ${
                     imagemAtiva === foto
                       ? "border-[#6735E8] scale-105"
@@ -110,28 +151,36 @@ function ConteudoProduto() {
           {/* foto grande e loja em cima */}
           <div className="bg-white rounded-[35px] p-6 shadow-sm relative w-full lg:w-[560px] h-[540px] flex items-center justify-center shrink-0">
             {/* Selo circular da loja */}
-            <Link
-              href="/avaliacoes"
-              title={`Loja: ${produto.nomeLoja}`}
-              className="absolute top-6 right-6 z-20 w-16 h-16 rounded-full overflow-hidden border border-gray-100 shadow-md bg-white hover:scale-105 transition-transform"
-            >
-              <Image
-                src={produto.lojaSeloUrl}
-                alt={produto.nomeLoja}
-                fill
-                className="object-cover"
-              />
-            </Link>
+            {logoLoja && (
+              <Link
+                href={`/lojas/${produto.loja.id}`}
+                title={`Loja: ${produto.loja.nome}`}
+                className="absolute top-6 right-6 z-20 w-16 h-16 rounded-full overflow-hidden border border-gray-100 shadow-md bg-white hover:scale-105 transition-transform"
+              >
+                <Image
+                  src={logoLoja}
+                  alt={produto.loja.nome}
+                  fill
+                  className="object-cover"
+                />
+              </Link>
+            )}
 
             {/* Foto Principal do Produto */}
             <div className="relative w-full h-full">
-              <Image
-                src={imagemAtiva}
-                alt={produto.nome}
-                fill
-                className="object-contain p-2"
-                priority
-              />
+              {imagemAtiva ? (
+                <Image
+                  src={imagemAtiva}
+                  alt={produto.nome}
+                  fill
+                  className="object-contain p-2"
+                  priority
+                />
+              ) : (
+                <span className="flex h-full items-center justify-center text-gray-500">
+                  Sem imagem
+                </span>
+              )}
             </div>
           </div>
 
@@ -142,36 +191,28 @@ function ConteudoProduto() {
             </h1>
 
             <div className="flex flex-wrap items-center gap-4 mt-1.5 text-xs">
-              <div className="flex items-center gap-1 font-semibold">
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                <span>{produto.nota?.toFixed(1) || "4.5"}</span>
-                <span className="text-gray-500">
-                  | {produto.totalReviews || 15} reviews
-                </span>
-              </div>
-
               <span className="text-[#6735E8] font-medium capitalize">
-                {produto.categoria}
+                {produto.categoria.nome}
               </span>
 
               <span
                 className={`font-semibold ${
-                  produto.disponivel ? "text-[#6735E8]" : "text-[#E63956]"
+                  produto.stock > 0 ? "text-[#6735E8]" : "text-[#E63956]"
                 }`}
               >
-                {produto.disponivel
-                  ? `${produto.quantidadeDisponivel ?? 1} disponíveis`
+                {produto.stock > 0
+                  ? `${produto.stock} disponíveis`
                   : "Indisponível"}
               </span>
             </div>
 
             <div className="mt-3 flex items-baseline gap-1">
-              <span className="text-3xl font-extrabold">{produto.preco}</span>
-              {produto.unidade && (
-                <span className="text-sm text-[#6735E8] font-bold">
-                  {produto.unidade}
-                </span>
-              )}
+              <span className="text-3xl font-extrabold">
+                {produto.preco.toLocaleString("pt-BR", {
+                  style: "currency",
+                  currency: "BRL",
+                })}
+              </span>
             </div>
 
             <div className="mt-5 space-y-2.5 text-xs text-gray-800 leading-snug">
@@ -181,18 +222,6 @@ function ConteudoProduto() {
                 <p className="whitespace-pre-line">{produto.descricao}</p>
               )}
 
-              {produto.ingredientes && (
-                <div>
-                  <p className="font-semibold text-[#171918]">Ingredientes</p>
-                  <p>{produto.ingredientes}</p>
-                </div>
-              )}
-
-              {produto.alergicos && (
-                <p className="whitespace-pre-line font-medium text-gray-900 pt-1">
-                  {produto.alergicos}
-                </p>
-              )}
             </div>
           </div>
         </div>
