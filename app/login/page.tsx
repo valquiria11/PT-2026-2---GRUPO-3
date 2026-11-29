@@ -30,7 +30,7 @@ export default function Login() {
             }
             setLoginFeito(true);
             await new Promise((resolve) => window.setTimeout(resolve, 1800));
-            router.push("/categoria");
+            router.push("/feed");
             router.refresh();
         } catch (error) {
             setMessage(error instanceof Error ? error.message : "Não foi possível entrar.");

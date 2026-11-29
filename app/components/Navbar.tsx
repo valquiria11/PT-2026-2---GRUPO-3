@@ -4,7 +4,7 @@ import LogoutButton from "./LogoutButton";
 
 type IconName = "bag" | "store" | "user" | "logout";
 
-const iconClass = "grid h-[38px] w-8 place-items-center text-white transition-colors duration-150 hover:text-[#C6E700] max-[700px]:w-6 [&_svg]:h-[30px] [&_svg]:w-[30px] max-[700px]:[&_svg]:h-[23px] max-[700px]:[&_svg]:w-[23px]";
+const iconClass = "grid cursor-pointer h-[38px] w-8 place-items-center text-white transition-colors duration-150 hover:text-[#C6E700] max-[700px]:w-6 [&_svg]:h-[30px] [&_svg]:w-[30px] max-[700px]:[&_svg]:h-[23px] max-[700px]:[&_svg]:w-[23px]";
 
 function Icon({ name }: { name: IconName }) {
   if (name === "bag") {
@@ -23,13 +23,28 @@ export default function Navbar({ logado = false }: { logado?: boolean }) {
   return (
     <header className="h-[92px] shrink-0 bg-black text-[#F6F3E4] max-[700px]:h-[72px]">
       <nav className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-6 px-[72px] max-[700px]:gap-2.5 max-[700px]:px-[18px]" aria-label="Navegação principal">
-        <Link className="inline-flex shrink-0 items-center" href="/" aria-label="Stock.io — início">
-          <Image className="block h-auto w-[221px] max-[700px]:w-[140px] max-[430px]:w-[115px]" src="/stockio-logo.svg" alt="" width={221} height={43} priority />
-        </Link>
+          <Link
+              className="group inline-flex shrink-0 items-center cursor-pointer"
+              href="/"
+              aria-label="Stock.io — início"
+          >
+              <Image
+                  className="block h-auto w-[221px] transition-transform duration-200 group-hover:scale-105 group-focus-visible:scale-105 max-[700px]:w-[140px] max-[430px]:w-[115px]"
+                  src="/stockio-logo.svg"
+                  alt=""
+                  width={221}
+                  height={43}
+                  priority
+              />
+          </Link>
 
         <div className="flex items-center gap-[38px] max-[700px]:gap-[15px] max-[430px]:gap-2.5">
-          <span className={iconClass} role="img" aria-label="Sacola"><Icon name="bag" /></span>
-          <span className={iconClass} role="img" aria-label="Loja"><Icon name="store" /></span>
+            <Link href="/feed#produtos" className={iconClass} aria-label="Ver produtos">
+                <Icon name="bag" />
+            </Link>
+            <Link href="/lojas" className={iconClass} aria-label="Ver lojas">
+                <Icon name="store" />
+            </Link>
           {logado ? (
             <>
               <Link href="/perfil"  className={iconClass}  aria-label="Perfil">  <Icon name="user" /></Link>
