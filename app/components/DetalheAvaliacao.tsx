@@ -9,6 +9,7 @@ import { formatarTempoRelativo } from "@/app/utils/avaliacoesStorage";
 import { paraAvaliacao } from "@/app/lib/avaliacoes";
 import { useAvaliacoesDoAlvo, type TipoAvaliacao } from "@/app/hooks/useAvaliacoesDoAlvo";
 import { ModalEditarAvaliacao } from "@/app/components/ModalAvaliacao";
+import ModalEditarComentario from "@/app/components/ModalEditarComentario";
 
 /**
  * tela de uma avaliação (de produto ou de loja) com as respostas abaixo.
@@ -31,6 +32,10 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
 
   const [novoComentario, setNovoComentario] = useState("");
   const [modalEditarAberto, setModalEditarAberto] = useState(false);
+  const [comentarioEditando, setComentarioEditando] = useState<{
+    id: number;
+    texto: string;
+  } | null>(null);
 
   if (carregando) {
     return <div className="min-h-screen bg-[#F7F4E8]" />;
@@ -81,6 +86,7 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
     router.push(paginaDoAlvo);
   };
 
+  
   const handleEnviarComentario = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!novoComentario.trim()) return;
@@ -101,6 +107,7 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
         conteudo: novoComentario.trim(),
       }),
     });
+
     if (!resposta.ok) {
       const erro = await resposta.json().catch(() => null);
       alert(erro?.message ?? "Não foi possível enviar o comentário.");
@@ -111,7 +118,27 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
     setNovoComentario("");
   };
 
+  const handleSalvarEdicaoComentario = async (texto: string) => {
+    if (!comentarioEditando) return;
+
+    const resposta = await fetch(`/api/comentarios/${comentarioEditando.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conteudo: texto }),
+    });
+
+    if (!resposta.ok) {
+      const erro = await resposta.json().catch(() => null);
+      alert(erro?.message ?? "Não foi possível editar o comentário.");
+      return;
+    }
+
+    await recarregarAvaliacoes();
+    setComentarioEditando(null);
+  };
+
   const respostas = avaliacao.respostas || [];
+
 
   return (
     <main className="min-h-screen bg-[#F7F4E8] flex flex-col justify-between">
@@ -198,46 +225,62 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
           {respostas.length > 0 && (
             <div className="pl-6 md:pl-12">
               <div className="border-l border-gray-400 pl-6 md:pl-8 space-y-6">
-                {respostas.map((resp) => (
-                  <div key={resp.id} className="flex items-start gap-4">
-                    <div className="relative w-12 h-12 rounded-full overflow-hidden bg-white shadow-sm shrink-0 flex items-center justify-center border border-gray-200">
-                      {resp.fotoUsuario ? (
-                        <Image
-                          src={resp.fotoUsuario}
-                          alt={resp.usuario}
-                          fill
-                          unoptimized
-                          className="object-cover"
-                        />
-                      ) : (
-                        <User className="w-6 h-6 text-gray-400" />
-                      )}
-                    </div>
+                
+{respostas.map((resp) => (
+  <div key={resp.id} className="flex items-start gap-4">
+    <div className="relative w-12 h-12 rounded-full overflow-hidden bg-white shadow-sm shrink-0 flex items-center justify-center border border-gray-200">
+      {resp.fotoUsuario ? (
+        <Image
+          src={resp.fotoUsuario}
+          alt={resp.usuario}
+          fill
+          unoptimized
+          className="object-cover"
+        />
+      ) : (
+        <User className="w-6 h-6 text-gray-400" />
+      )}
+    </div>
 
-                    <div>
-                      <div className="flex items-baseline gap-2">
-                        <h2 className="text-base md:text-lg font-bold text-[#171918]">
-                          {resp.usuario}
-                        </h2>
-                        <span className="text-xs text-gray-500">
-                          {formatarTempoRelativo(
-                            resp.dataCriacao || resp.tempo
-                          )}
-                        </span>
-                      </div>
+    <div className="flex-1 min-w-0">
+      <div className="flex items-baseline gap-2">
+        <h2 className="text-base md:text-lg font-bold text-[#171918]">
+          {resp.usuario}
+        </h2>
+        <span className="text-xs text-gray-500">
+          {formatarTempoRelativo(resp.dataCriacao || resp.tempo)}
+        </span>
+      </div>
 
-                      {resp.cargo && (
-                        <span className="block text-[11px] font-semibold text-[#6735E8] -mt-0.5 mb-1">
-                          {resp.cargo}
-                        </span>
-                      )}
+      {resp.cargo && (
+        <span className="block text-[11px] font-semibold text-[#6735E8] -mt-0.5 mb-1">
+          {resp.cargo}
+        </span>
+      )}
 
-                      <p className="text-sm md:text-base text-gray-700 mt-1">
-                        {resp.texto}
-                      </p>
-                    </div>
-                  </div>
-                ))}
+      <p className="text-sm md:text-base text-gray-700 mt-1">
+        {resp.texto}
+      </p>
+    </div>
+
+    {usuarioLogado && resp.usuarioId === usuarioLogado.id && (
+      <button
+        type="button"
+        onClick={() =>
+          setComentarioEditando({
+            id: resp.id,
+            texto: resp.texto,
+          })
+        }
+        aria-label="Editar comentário"
+        className="text-gray-400 hover:text-[#6735E8] transition-colors cursor-pointer shrink-0"
+      >
+        <Pencil className="w-4 h-4" />
+      </button>
+    )}
+  </div>
+))}
+
               </div>
             </div>
           )}
@@ -264,7 +307,7 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
         </form>
       </div>
 
-      {/* modal de editar: já vem com as estrelas e o texto da avaliação */}
+      {/* modal para editar a avaliação */}
       <ModalEditarAvaliacao
         aberto={modalEditarAberto}
         onFechar={() => setModalEditarAberto(false)}
@@ -273,6 +316,14 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
         comentarioInicial={avaliacao.comentario}
         onSalvar={handleSalvarEdicao}
         onDeletar={handleDeletar}
+      />
+
+      {/* modal para editar uma resposta/comentário */}
+      <ModalEditarComentario
+        aberto={comentarioEditando !== null}
+        comentarioInicial={comentarioEditando?.texto ?? ""}
+        onFechar={() => setComentarioEditando(null)}
+        onSalvar={handleSalvarEdicaoComentario}
       />
     </main>
   );

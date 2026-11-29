@@ -1,6 +1,7 @@
 export interface RespostaAvaliacao {
   id: number;
   usuario: string;
+  usuarioId?: number;
   fotoUsuario: string;
   dataCriacao?: string;
   tempo?: string;

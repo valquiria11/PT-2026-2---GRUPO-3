@@ -41,6 +41,7 @@ export function paraAvaliacao(av: AvaliacaoApi, donoLojaId?: number): Avaliacao 
     estrelas: av.nota,
     respostas: av.comentarios.map((c) => ({
       id: c.id,
+      usuarioId: c.usuario_id,
       usuario: c.usuario.nome,
       fotoUsuario: "",
       dataCriacao: c.createdAt,
