@@ -23,6 +23,7 @@ async function buscarJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 export function useAvaliacoesDoAlvo(tipo: TipoAvaliacao, alvoId: number) {
   const [avaliacoes, setAvaliacoes] = useState<ResultadoAvaliacoes | null>(null);
   const [donoLojaId, setDonoLojaId] = useState<number | undefined>(undefined);
+  const [nomeAlvo, setNomeAlvo] = useState("");
   const [usuarioLogado, setUsuarioLogado] = useState<UsuarioLogado | null>(null);
   const [carregando, setCarregando] = useState(true);
 
@@ -36,7 +37,7 @@ export function useAvaliacoesDoAlvo(tipo: TipoAvaliacao, alvoId: number) {
       const urlDono = tipo === "produto" ? `/api/products/${alvoId}` : `/api/lojas/${alvoId}`;
       const [resAvaliacoes, resDono, resUsuario] = await Promise.allSettled([
         buscarJson<ResultadoAvaliacoes>(urlAvaliacoes, signal),
-        buscarJson<{ usuario_id?: number; loja?: { usuario_id?: number } }>(urlDono, signal),
+        buscarJson<{ nome?: string; usuario_id?: number; loja?: { usuario_id?: number } }>(urlDono, signal),
         buscarJson<UsuarioLogado>("/api/session", signal),
       ]);
       if (signal.aborted) return;
@@ -47,6 +48,7 @@ export function useAvaliacoesDoAlvo(tipo: TipoAvaliacao, alvoId: number) {
           ? (tipo === "produto" ? resDono.value.loja?.usuario_id : resDono.value.usuario_id)
           : undefined,
       );
+      setNomeAlvo(resDono.status === "fulfilled" ? (resDono.value.nome ?? "") : "");
       setUsuarioLogado(resUsuario.status === "fulfilled" ? resUsuario.value : null);
       setCarregando(false);
     })();
@@ -63,5 +65,5 @@ export function useAvaliacoesDoAlvo(tipo: TipoAvaliacao, alvoId: number) {
     }
   }, [urlAvaliacoes]);
 
-  return { avaliacoes, donoLojaId, usuarioLogado, carregando, recarregarAvaliacoes };
+  return { avaliacoes, donoLojaId, nomeAlvo, usuarioLogado, carregando, recarregarAvaliacoes };
 }

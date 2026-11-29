@@ -8,6 +8,7 @@ import { ChevronLeft, Pencil, Star, Send, User } from "lucide-react";
 import { formatarTempoRelativo } from "@/app/utils/avaliacoesStorage";
 import { paraAvaliacao } from "@/app/lib/avaliacoes";
 import { useAvaliacoesDoAlvo, type TipoAvaliacao } from "@/app/hooks/useAvaliacoesDoAlvo";
+import { ModalEditarAvaliacao } from "@/app/components/ModalAvaliacao";
 
 /**
  * tela de uma avaliação (de produto ou de loja) com as respostas abaixo.
@@ -19,8 +20,9 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
   const idAlvo = Number(params.id);
   const idAvaliacao = Number(params.avaliacaoId);
 
-  const { avaliacoes, donoLojaId, usuarioLogado, carregando, recarregarAvaliacoes } =
+  const { avaliacoes, donoLojaId, nomeAlvo, usuarioLogado, carregando, recarregarAvaliacoes } =
     useAvaliacoesDoAlvo(tipo, idAlvo);
+  const paginaDoAlvo = tipo === "produto" ? `/produto/${idAlvo}` : `/lojas/${idAlvo}`;
 
   const avaliacaoApi = avaliacoes?.avaliacoes.find((a) => a.id === idAvaliacao) ?? null;
   const avaliacao = avaliacaoApi ? paraAvaliacao(avaliacaoApi, donoLojaId) : null;
@@ -28,8 +30,7 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
   const podeEditar = usuarioLogado !== null && usuarioLogado.id === avaliacaoApi?.usuario_id;
 
   const [novoComentario, setNovoComentario] = useState("");
-  const [editando, setEditando] = useState(false);
-  const [textoAvaliacao, setTextoAvaliacao] = useState("");
+  const [modalEditarAberto, setModalEditarAberto] = useState(false);
 
   if (carregando) {
     return <div className="min-h-screen bg-[#F7F4E8]" />;
@@ -42,7 +43,7 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
           Avaliação não encontrada.
         </p>
         <Link
-          href={tipo === "produto" ? `/produto/${idAlvo}` : `/lojas/${idAlvo}`}
+          href={paginaDoAlvo}
           className="bg-[#6735E8] text-white px-6 py-3 rounded-full font-bold text-sm"
         >
           {tipo === "produto" ? "Voltar para o Produto" : "Voltar para a Loja"}
@@ -51,13 +52,11 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
     );
   }
 
-  const handleSalvarEdicao = async () => {
-    if (!textoAvaliacao.trim()) return;
-
+  const handleSalvarEdicao = async ({ estrelas, comentario }: { estrelas: number; comentario: string }) => {
     const resposta = await fetch(`/api/avaliacao/${tipo}/${avaliacao.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ texto: textoAvaliacao.trim() }),
+      body: JSON.stringify({ nota: estrelas, texto: comentario }),
     });
     if (!resposta.ok) {
       const erro = await resposta.json().catch(() => null);
@@ -66,7 +65,20 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
     }
 
     await recarregarAvaliacoes();
-    setEditando(false);
+  };
+
+  const handleDeletar = async () => {
+    if (!window.confirm("Tem certeza que deseja deletar esta avaliação?")) return;
+
+    const resposta = await fetch(`/api/avaliacao/${tipo}/${avaliacao.id}`, { method: "DELETE" });
+    if (!resposta.ok) {
+      const erro = await resposta.json().catch(() => null);
+      alert(erro?.message ?? "Não foi possível deletar a avaliação.");
+      return;
+    }
+
+    // a avaliação não existe mais: volta para a loja/produto
+    router.push(paginaDoAlvo);
   };
 
   const handleEnviarComentario = async (e: React.FormEvent) => {
@@ -110,10 +122,7 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
             {/* botao de editar */}
             {podeEditar && (
               <button
-                onClick={() => {
-                  setTextoAvaliacao(avaliacao.comentario);
-                  setEditando(!editando);
-                }}
+                onClick={() => setModalEditarAberto(true)}
                 aria-label="Editar avaliação"
                 className="absolute right-0 top-0 text-gray-300 hover:text-white transition-colors cursor-pointer"
               >
@@ -177,26 +186,9 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
 
             {/* texto */}
             <div className="mt-5 pl-11 max-w-4xl">
-              {editando ? (
-                <div className="flex flex-col gap-2">
-                  <textarea
-                    value={textoAvaliacao}
-                    onChange={(e) => setTextoAvaliacao(e.target.value)}
-                    rows={3}
-                    className="w-full bg-zinc-900 text-white rounded-xl p-3 text-base border border-zinc-700 outline-none focus:border-[#6735E8]"
-                  />
-                  <button
-                    onClick={handleSalvarEdicao}
-                    className="self-end bg-[#6735E8] text-white text-xs font-bold px-4 py-1.5 rounded-full cursor-pointer"
-                  >
-                    Salvar
-                  </button>
-                </div>
-              ) : (
-                <p className="text-base md:text-lg text-gray-200 leading-relaxed">
-                  {avaliacao.comentario}
-                </p>
-              )}
+              <p className="text-base md:text-lg text-gray-200 leading-relaxed">
+                {avaliacao.comentario}
+              </p>
             </div>
           </div>
         </section>
@@ -271,6 +263,17 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
           </button>
         </form>
       </div>
+
+      {/* modal de editar: já vem com as estrelas e o texto da avaliação */}
+      <ModalEditarAvaliacao
+        aberto={modalEditarAberto}
+        onFechar={() => setModalEditarAberto(false)}
+        nomeLoja={nomeAlvo}
+        estrelasIniciais={avaliacao.estrelas}
+        comentarioInicial={avaliacao.comentario}
+        onSalvar={handleSalvarEdicao}
+        onDeletar={handleDeletar}
+      />
     </main>
   );
 }

@@ -337,18 +337,30 @@ function LojaConteudo(){
           </div>
           )}
 
+        {/*Ver todas as avaliações*/}
+        <div className="flex w-full max-w-[1212px] justify-end pt-6">
+          <Link
+            href={`/lojas/${lojaId}/avaliacoes`}
+            className="text-2xl text-[#6A38F3] hover:underline"
+          >
+            ver mais
+          </Link>
+        </div>
+
         {/*Cartões de Avaliação*/}
         {avaliacoesLojas?.avaliacoes.length ? (
-          <div className="flex gap-5 overflow-x-auto py-15 scrollbar-none w-full max-w-[1212px]">
+          <div className="flex gap-5 overflow-x-auto pb-15 pt-4 scrollbar-none w-full max-w-[1212px]">
           
             {avaliacoesLojas.avaliacoes.map((avaliacao) => (
-            <div key={avaliacao.id} className="w-full">
+            // largura fixa: um card inteiro e o próximo aparecendo pela metade
+            <div key={avaliacao.id} className="w-[77%] shrink-0">
               <CartaoAvaliacao
                 id={avaliacao.id}
                 autorNome={avaliacao.usuario.nome}
                 nota={avaliacao.nota}
                 comentario={avaliacao.comentario ?? ""}
                 href={`/lojas/${lojaId}/avaliacao/${avaliacao.id}`}
+                className="max-w-none h-full"
               />
             </div>
             ))}

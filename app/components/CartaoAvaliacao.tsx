@@ -9,6 +9,7 @@ export interface AvaliacaoProps {
   nota: number; // 1 a 5
   comentario: string;
   href?: string; // página que o "ver mais" abre
+  className?: string; // permite trocar a largura máxima (padrão: 745px)
 }
 
 export default function CartaoAvaliacao({
@@ -17,11 +18,12 @@ export default function CartaoAvaliacao({
   nota,
   comentario,
   href,
+  className = "max-w-[745px]",
 }: AvaliacaoProps) {
   const classeVerMais = "mt-auto self-end text-lg text-[#6A38F3] hover:underline";
 
   return (
-    <div className="flex w-full max-w-[745px] gap-5 rounded-[28px] bg-white p-6 shadow-sm">
+    <div className={`flex w-full ${className} gap-5 rounded-[28px] bg-white p-6 shadow-sm`}>
       <img
         src={autorFotoUrl || "/img.png"}
         alt={`Foto de ${autorNome}`}

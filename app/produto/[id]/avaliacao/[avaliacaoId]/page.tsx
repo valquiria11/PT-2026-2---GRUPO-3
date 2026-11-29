@@ -2,8 +2,9 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { ChevronLeft, Pencil, Send, Star, User } from "lucide-react";
+import { ModalEditarAvaliacao } from "@/app/components/ModalAvaliacao";
 
 type Comentario = {
   id: number;
@@ -26,12 +27,13 @@ function dataLegivel(data: string) {
 
 function ConteudoAvaliacao() {
   const { id, avaliacaoId } = useParams<{ id: string; avaliacaoId: string }>();
+  const router = useRouter();
   const [avaliacao, setAvaliacao] = useState<Avaliacao | null>(null);
   const [usuarioId, setUsuarioId] = useState<number | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
-  const [editando, setEditando] = useState(false);
-  const [texto, setTexto] = useState("");
+  const [modalEditarAberto, setModalEditarAberto] = useState(false);
+  const [nomeProduto, setNomeProduto] = useState("");
   const [resposta, setResposta] = useState("");
   const [salvando, setSalvando] = useState(false);
 
@@ -45,7 +47,6 @@ function ConteudoAvaliacao() {
     if (!encontrada) throw new Error("Avaliação não encontrada.");
     if (!signal?.aborted) {
       setAvaliacao(encontrada);
-      setTexto(encontrada.comentario || "");
     }
   }, [id, avaliacaoId]);
 
@@ -57,6 +58,12 @@ function ConteudoAvaliacao() {
           throw new Error("Avaliação inválida.");
         }
         await carregar(controller.signal);
+        // nome do produto para o título do modal de edição
+        const produto = await fetch(`/api/products/${id}`, { signal: controller.signal });
+        if (produto.ok) {
+          const dadosProduto = await produto.json();
+          if (!controller.signal.aborted) setNomeProduto(dadosProduto.nome ?? "");
+        }
         const sessao = await fetch("/api/session", { signal: controller.signal });
         if (sessao.ok) {
           const usuario = await sessao.json();
@@ -72,23 +79,38 @@ function ConteudoAvaliacao() {
     return () => controller.abort();
   }, [id, avaliacaoId, carregar]);
 
-  async function salvarEdicao() {
-    if (!texto.trim() || salvando) return;
+  async function salvarEdicao({ estrelas, comentario }: { estrelas: number; comentario: string }) {
+    if (salvando) return;
     setSalvando(true);
     setErro("");
     try {
-      const http = await fetch(`/api/products/${id}/reviews/${avaliacaoId}`, {
+      const http = await fetch(`/api/avaliacao/produto/${avaliacaoId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ texto: texto.trim() }),
+        body: JSON.stringify({ nota: estrelas, texto: comentario }),
       });
       const dados = await http.json();
       if (!http.ok) throw new Error(dados?.message || "Não foi possível salvar a avaliação.");
       await carregar();
-      setEditando(false);
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : "Não foi possível salvar.");
     } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function deletarAvaliacao() {
+    if (salvando || !window.confirm("Tem certeza que deseja deletar esta avaliação?")) return;
+    setSalvando(true);
+    setErro("");
+    try {
+      const http = await fetch(`/api/avaliacao/produto/${avaliacaoId}`, { method: "DELETE" });
+      const dados = await http.json().catch(() => null);
+      if (!http.ok) throw new Error(dados?.message || "Não foi possível deletar a avaliação.");
+      // a avaliação não existe mais: volta para o produto
+      router.push(`/produto/${id}`);
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : "Não foi possível deletar.");
       setSalvando(false);
     }
   }
@@ -129,7 +151,7 @@ function ConteudoAvaliacao() {
         <section className="bg-black text-[#F7F4E8] px-6 md:px-14 pt-8 pb-14">
           <div className="max-w-6xl mx-auto relative">
             {usuarioId === avaliacao.usuario.id && (
-              <button onClick={() => setEditando(!editando)} aria-label="Editar avaliação" className="absolute right-0 top-0 text-gray-300 hover:text-white cursor-pointer">
+              <button onClick={() => setModalEditarAberto(true)} aria-label="Editar avaliação" className="absolute right-0 top-0 text-gray-300 hover:text-white cursor-pointer">
                 <Pencil className="w-5 h-5" />
               </button>
             )}
@@ -147,12 +169,7 @@ function ConteudoAvaliacao() {
               </div>
             </div>
             <div className="mt-5 pl-11 max-w-4xl">
-              {editando ? (
-                <div className="flex flex-col gap-2">
-                  <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} className="w-full bg-zinc-900 text-white rounded-xl p-3 border border-zinc-700" />
-                  <button onClick={salvarEdicao} disabled={salvando || !texto.trim()} className="self-end bg-[#6735E8] text-white text-xs font-bold px-4 py-1.5 rounded-full cursor-pointer disabled:opacity-50">Salvar</button>
-                </div>
-              ) : <p className="text-base md:text-lg text-gray-200 leading-relaxed">{avaliacao.comentario || "Sem comentário."}</p>}
+              <p className="text-base md:text-lg text-gray-200 leading-relaxed">{avaliacao.comentario || "Sem comentário."}</p>
             </div>
           </div>
         </section>
@@ -182,6 +199,17 @@ function ConteudoAvaliacao() {
           </form>
         )}
       </div>
+
+      {/* modal de editar: já vem com as estrelas e o texto da avaliação */}
+      <ModalEditarAvaliacao
+        aberto={modalEditarAberto}
+        onFechar={() => setModalEditarAberto(false)}
+        nomeLoja={nomeProduto}
+        estrelasIniciais={avaliacao.nota}
+        comentarioInicial={avaliacao.comentario ?? ""}
+        onSalvar={salvarEdicao}
+        onDeletar={deletarAvaliacao}
+      />
     </main>
   );
 }
