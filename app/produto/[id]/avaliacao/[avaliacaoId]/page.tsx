@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ChevronLeft, Pencil, Send, Star, User } from "lucide-react";
@@ -24,7 +24,7 @@ function dataLegivel(data: string) {
   return new Date(data).toLocaleDateString("pt-BR");
 }
 
-export default function AvaliacaoDetalhePage() {
+function ConteudoAvaliacao() {
   const { id, avaliacaoId } = useParams<{ id: string; avaliacaoId: string }>();
   const [avaliacao, setAvaliacao] = useState<Avaliacao | null>(null);
   const [usuarioId, setUsuarioId] = useState<number | null>(null);
@@ -183,5 +183,13 @@ export default function AvaliacaoDetalhePage() {
         )}
       </div>
     </main>
+  );
+}
+
+export default function AvaliacaoDetalhePage() {
+  return (
+    <Suspense fallback={<main className="min-h-screen bg-[#F7F4E8] p-8">Carregando avaliação...</main>}>
+      <ConteudoAvaliacao />
+    </Suspense>
   );
 }
