@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import CartaoProduto from "@/app/components/CartaoProduto";
 import CartaoAvaliacao from "@/app/components/CartaoAvaliacao";
+import ModalCriarProduto from "@/app/components/ModalCriarProduto";
+import ModalEditarProduto from "@/app/components/ModalEditarProduto";
 import { useProducts } from "@/app/hooks/useProducts";
 import { imagemLoja, imagemProduto, type Produto } from "@/app/lib/products";
 import api from "@/app/services/api";
@@ -13,7 +15,6 @@ import axios from "axios";
 import { LuPen } from "react-icons/lu";
 import { MdKeyboardArrowLeft, MdKeyboardArrowRight } from "react-icons/md";
 import ModalEditarLoja from "@/app/components/ModalEditarLoja";
-import ModalCriarProduto from "@/app/components/ModalCriarProduto"; 
 
 type Lojas = {
     id: number;
@@ -84,6 +85,32 @@ function propsCartao(produto: Produto) {
   };
 }
 
+function CartaoGerenciavel({
+  produto,
+  podeEditar,
+  onEditar,
+}: {
+  produto: Produto;
+  podeEditar: boolean;
+  onEditar: (produto: Produto) => void;
+}) {
+  return (
+    <div className="relative w-fit">
+      <CartaoProduto {...propsCartao(produto)} />
+      {podeEditar && (
+        <button
+          type="button"
+          onClick={() => onEditar(produto)}
+          aria-label={`Editar ${produto.nome}`}
+          className="absolute left-3 top-3 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#6A38F3] text-white shadow-md hover:bg-[#5229D4]"
+        >
+          <LuPen size={18} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function LojaPage() {
   return (
     <Suspense fallback={<h1 className=" min-h-screen flex items-center justify-center">Carregando Loja...</h1>}>
@@ -99,55 +126,63 @@ function LojaConteudo(){
 
   const [lojas, setLojas] = useState<Lojas[]>([]);
   const [categorias, setCategorias] = useState<Categorias[]>([])
-  const { produtos, carregando, erro } = useProducts("");
+  const { produtos, carregando, erro, recarregar } = useProducts("");
+  const [criandoProduto, setCriandoProduto] = useState(false);
+  const [produtoEmEdicao, setProdutoEmEdicao] = useState<Produto | null>(null);
 
 
   const [avaliacoesLojas, setAvaliacoesLojas] = useState<ResultadoAvaliacoes | null>(null);
   const [avaliacoesProd, setAvaliacoesProd] = useState<ResultadoAvaliacoes | null>(null);
   const [pagina, setPagina] = useState(1);
   const [modalEditarAberto, setModalEditarAberto] = useState(false);
-  const [modalCriarAberto, setModalCriarAberto] = useState(false);
 
   //API
   useEffect(() => {
-    fetchLojas();
-    fetchCategorias();
-    fetchAvaliacoesLoja();
-    fetchAvaliacoesProd();
-  }, []);
+    let ativo = true;
 
-  const fetchLojas = async () => {
-    try {
-      const res = await api.get("/lojas");
-      setLojas(res.data);
-    } catch (error) {
-      console.error("Erro ao buscar lojas", error);
+    async function carregarLojas() {
+      try {
+        const res = await api.get<Lojas[]>("/lojas");
+        if (ativo) setLojas(res.data);
+      } catch (error) {
+        console.error("Erro ao buscar lojas", error);
+      }
     }
-  }
-  const fetchCategorias = async () => {
-    try {
-      const res = await api.get("/categorias");
-      setCategorias(res.data);
-    } catch (error) {
-      console.error("Erro ao buscar categorias", error);
+
+    async function carregarCategorias() {
+      try {
+        const res = await api.get<Categorias[]>("/categorias");
+        if (ativo) setCategorias(res.data);
+      } catch (error) {
+        console.error("Erro ao buscar categorias", error);
+      }
     }
-  }
-  const fetchAvaliacoesLoja = async () => {
-    try {
-      const res = await api.get<ResultadoAvaliacoes>(`avaliacao/loja?alvoId=${lojaId}`);
-      setAvaliacoesLojas(res.data);
-    } catch (error) {
-      console.error("Erro ao buscar avaliações da loja.", error);
+
+    async function carregarAvaliacoesLoja() {
+      try {
+        const res = await api.get<ResultadoAvaliacoes>(`avaliacao/loja?alvoId=${lojaId}`);
+        if (ativo) setAvaliacoesLojas(res.data);
+      } catch (error) {
+        console.error("Erro ao buscar avaliações da loja.", error);
+      }
     }
-  }
-  const fetchAvaliacoesProd = async () => {
-    try {
-      const res = await api.get<ResultadoAvaliacoes>("avaliacao/produto");
-      setAvaliacoesProd(res.data);
-    } catch (error) {
-      console.error("Erro ao buscar avaliações dos produtos.")
+
+    async function carregarAvaliacoesProd() {
+      try {
+        const res = await api.get<ResultadoAvaliacoes>("avaliacao/produto");
+        if (ativo) setAvaliacoesProd(res.data);
+      } catch (error) {
+        console.error("Erro ao buscar avaliações dos produtos.", error);
+      }
     }
-  }
+
+    void carregarLojas();
+    void carregarCategorias();
+    void carregarAvaliacoesLoja();
+    void carregarAvaliacoesProd();
+
+    return () => { ativo = false; };
+  }, [lojaId]);
 
   useEffect(() => {
     async function login() {
@@ -214,8 +249,9 @@ function LojaConteudo(){
     .slice(0, 6);
 
   //Paginação
-    const totalPaginas = Math.ceil(produtosdaLoja.length / 15);
-    const lojasPaginadas = produtosdaLoja.slice((pagina - 1) * 15, pagina * 15);
+    const totalPaginas = Math.max(1, Math.ceil(produtosdaLoja.length / 15));
+    const paginaAtual = Math.min(pagina, totalPaginas);
+    const produtosPaginados = produtosdaLoja.slice((paginaAtual - 1) * 15, paginaAtual * 15);
 
   return (
     <main className="min-h-screen bg-[#F6F3E4]">
@@ -257,8 +293,9 @@ function LojaConteudo(){
                 </button>
                 <button
                   type="button"
-                   onClick={() => setModalCriarAberto(true)}
-                  className="rounded-full hover:opacity-80  w-[45px] h-[45px] bg-[#6A38F3] flex justify-center text-white text-6xl">
+                  onClick={() => setCriandoProduto(true)}
+                  aria-label="Adicionar produto"
+                  className="rounded-full hover:opacity-80 w-[45px] h-[45px] bg-[#6A38F3] flex cursor-pointer justify-center text-white text-6xl">
                   <span>+</span>
                 </button>
               </div>
@@ -331,9 +368,12 @@ function LojaConteudo(){
         {melhoresAvaliados.length > 0 ? (
           <div className="flex gap-6 overflow-x-auto py-5">
             {melhoresAvaliados.map((produto) => (
-              <div key={produto.id}>
-                <CartaoProduto {...propsCartao(produto)}/>
-              </div>
+              <CartaoGerenciavel
+                key={produto.id}
+                produto={produto}
+                podeEditar={donoDaLoja}
+                onEditar={setProdutoEmEdicao}
+              />
             ))}
           </div>
         ) : ( <p className="text-red-400 text-2xl py-5">Esta loja não possui produtos avaliados.</p>
@@ -346,11 +386,15 @@ function LojaConteudo(){
         <div className="flex items-baseline">
           <h3 className="text-black text-5xl font-medium">Produtos</h3><p className="text-2xl m-1 text-black lowercase">de {loja.nome}</p>
         </div>
+        {carregando && <p role="status">Carregando produtos...</p>}
+        {erro && <p role="alert">{erro}</p>}
         <div className="grid sm:grid-cols-3 lg:grid-cols-5 gap-10">
-        {produtosdaLoja.map((produto) => (
-          <CartaoProduto
+        {produtosPaginados.map((produto) => (
+          <CartaoGerenciavel
             key={produto.id}
-            {...propsCartao(produto)}
+            produto={produto}
+            podeEditar={donoDaLoja}
+            onEditar={setProdutoEmEdicao}
           />
         ))}
        </div>
@@ -361,8 +405,8 @@ function LojaConteudo(){
           <button 
               type="button"
               aria-label="Página anterior"
-              disabled={pagina === 1}
-              onClick={() => setPagina(pagina - 1)}
+              disabled={paginaAtual === 1}
+              onClick={() => setPagina(paginaAtual - 1)}
               className="cursor-pointer disabled:cursor-blocked disabled:opacity-30"
           >
           <MdKeyboardArrowLeft size={60}/>
@@ -374,7 +418,7 @@ function LojaConteudo(){
                       type="button"
                       onClick={() => setPagina(numero)}
                       className={`w-10 h-10 rounded-full cursor-pointer
-                          ${pagina === numero? "font-bold text-black" : "text-black"} `}
+                          ${paginaAtual === numero? "font-bold text-black" : "text-black"} `}
                   >
                       {numero}
                   </button>
@@ -383,24 +427,32 @@ function LojaConteudo(){
         <button
           type="button"
           aria-label="Próxima página"
-          disabled={pagina === totalPaginas}
-          onClick={() => setPagina(pagina + 1)}
+          disabled={paginaAtual === totalPaginas}
+          onClick={() => setPagina(paginaAtual + 1)}
           className="cursor-pointer disabled:cursor-default disabled:opacity-30"
         >
           <MdKeyboardArrowRight size={60}/>
         </button>
       </nav>
-    {modalCriarAberto && (
-    <ModalCriarProduto
-      lojaId={loja.id}
-      onClose={() => setModalCriarAberto(false)}
-      onCreated={(produtoId) => {
-        console.log("Produto criado:", produtoId);
-        setModalCriarAberto(false);
-      }}
-      />
-    )}
-     {modalEditarAberto && (
+      {donoDaLoja && criandoProduto && (
+        <ModalCriarProduto
+          lojaId={loja.id}
+          categoriaLojaId={loja.categoria_id}
+          onClose={() => setCriandoProduto(false)}
+          onCreated={() => {
+            recarregar();
+            setCriandoProduto(false);
+          }}
+        />
+      )}
+      {donoDaLoja && produtoEmEdicao && (
+        <ModalEditarProduto
+          produto={produtoEmEdicao}
+          onClose={() => setProdutoEmEdicao(null)}
+          onSaved={recarregar}
+        />
+      )}
+      {donoDaLoja && modalEditarAberto && (
       <ModalEditarLoja
         loja={loja}
         onFechar={() => setModalEditarAberto(false)}
@@ -419,6 +471,6 @@ function LojaConteudo(){
         />
       )}
 
-  </main>
+    </main>
   )
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { Camera, Minus, Plus, X } from "lucide-react";
+import { Camera, Minus, Plus, Trash2, X } from "lucide-react";
 import Image from "next/image";
 
 type Imagem = { id: number; image_url: string; pedido: number };
@@ -46,6 +46,8 @@ export default function ModalEditarProduto({ produto, onClose, onSaved }: Props)
   const [stock, setStock] = useState(produto.stock);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
   const [salvoParcialmente, setSalvoParcialmente] = useState(false);
   const inputFoto = useRef<HTMLInputElement>(null);
   const posicaoFoto = useRef(0);
@@ -136,6 +138,23 @@ export default function ModalEditarProduto({ produto, onClose, onSaved }: Props)
     }
   }
 
+  async function excluirProduto() {
+    setExcluindo(true);
+    setErro("");
+    try {
+      const resposta = await fetch(`/api/products/${produto.id}`, { method: "DELETE" });
+      const resultado: unknown = await resposta.json().catch(() => null);
+      if (!resposta.ok) throw new Error(mensagemErro(resultado, "Não foi possível excluir o produto."));
+
+      onSaved?.();
+      onClose();
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : "Não foi possível excluir o produto.");
+    } finally {
+      setExcluindo(false);
+    }
+  }
+
   function areaFoto(indice: number, principal = false) {
     const foto = fotos[indice];
     return (
@@ -161,7 +180,7 @@ export default function ModalEditarProduto({ produto, onClose, onSaved }: Props)
   return (
     <div role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
       <section role="dialog" aria-modal="true" aria-labelledby="titulo-editar-produto" className="relative max-h-[95vh] w-full max-w-[558px] overflow-y-auto rounded-2xl bg-[#EFEFEF] px-7 pb-9 pt-7 shadow-xl sm:px-12">
-        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute right-4 top-4 text-black"><X size={26} /></button>
+        <button type="button" onClick={onClose} disabled={excluindo} aria-label="Fechar" className="absolute right-4 top-4 text-black disabled:opacity-50"><X size={26} /></button>
         <h2 id="titulo-editar-produto" className="mb-4 text-center text-[27px] font-medium text-black">Editar Produto</h2>
         <form onSubmit={salvar} className="flex flex-col gap-2">
           <input ref={inputFoto} type="file" accept="image/jpeg,image/png,image/webp" onChange={trocarFoto} className="sr-only" aria-label="Foto do produto" />
@@ -176,7 +195,18 @@ export default function ModalEditarProduto({ produto, onClose, onSaved }: Props)
             <button type="button" onClick={() => setStock((atual) => atual + 1)} aria-label="Aumentar estoque" className="flex h-11 w-11 items-center justify-center rounded-full border border-current"><Plus size={27} /></button>
           </div>
           {erro && <p role="alert" className="text-center text-sm text-[#933]">{erro}</p>}
-          <button type="submit" disabled={salvando || salvoParcialmente} className="mx-auto mt-1 w-52 rounded-full bg-[#6A38F3] py-1.5 text-sm text-white shadow-md disabled:opacity-50">{salvando ? "Salvando..." : "Salvar alterações"}</button>
+          <button type="submit" disabled={salvando || excluindo || confirmandoExclusao || salvoParcialmente} className="mx-auto mt-1 w-52 rounded-full bg-[#6A38F3] py-1.5 text-sm text-white shadow-md disabled:opacity-50">{salvando ? "Salvando..." : "Salvar alterações"}</button>
+          {confirmandoExclusao ? (
+            <div className="mt-3 rounded-xl border border-red-300 bg-white p-4 text-center text-sm text-black">
+              <p>Excluir {produto.nome}? As fotos e avaliações deste produto também serão removidas.</p>
+              <div className="mt-3 flex justify-center gap-3">
+                <button type="button" onClick={() => setConfirmandoExclusao(false)} disabled={excluindo} className="cursor-pointer rounded-full border border-gray-400 px-4 py-2 disabled:opacity-50">Cancelar</button>
+                <button type="button" onClick={excluirProduto} disabled={excluindo} className="cursor-pointer rounded-full bg-red-600 px-4 py-2 text-white disabled:opacity-50">{excluindo ? "Excluindo..." : "Sim, excluir"}</button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setConfirmandoExclusao(true)} disabled={salvando} className="mx-auto mt-3 flex cursor-pointer items-center gap-2 text-sm text-red-700 hover:underline disabled:opacity-50"><Trash2 size={16} /> Excluir produto</button>
+          )}
         </form>
       </section>
     </div>

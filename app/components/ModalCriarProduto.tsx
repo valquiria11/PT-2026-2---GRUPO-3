@@ -9,17 +9,19 @@ type Foto = { arquivo: File; preview: string };
 
 type Props = {
   lojaId: number;
+  categoriaLojaId: number;
   onClose: () => void;
   onCreated?: (produtoId: number) => void;
 };
 
-export default function ModalCriarProduto({ lojaId, onClose, onCreated }: Props) {
+export default function ModalCriarProduto({ lojaId, categoriaLojaId, onClose, onCreated }: Props) {
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [categoriaId, setCategoriaId] = useState("");
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [stock, setStock] = useState(13);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [criadoParcialmente, setCriadoParcialmente] = useState(false);
   const [carregandoCategorias, setCarregandoCategorias] = useState(true);
   const inputFoto = useRef<HTMLInputElement>(null);
   const previews = useRef<string[]>([]);
@@ -32,7 +34,14 @@ export default function ModalCriarProduto({ lojaId, onClose, onCreated }: Props)
         return resposta.json();
       })
       .then((dados: Categoria[]) => {
-        if (ativo) setCategorias(dados.filter((categoria) => categoria.categoria_principal_id != null));
+        if (!ativo) return;
+        const subcategorias = dados.filter((categoria) => categoria.categoria_principal_id === categoriaLojaId);
+        const categoriaPrincipal = dados.find((categoria) => categoria.id === categoriaLojaId);
+        const disponiveis = subcategorias.length > 0
+          ? subcategorias
+          : categoriaPrincipal ? [categoriaPrincipal] : [];
+        setCategorias(disponiveis);
+        if (disponiveis.length === 1) setCategoriaId(String(disponiveis[0].id));
       })
       .catch((error: Error) => {
         if (ativo) setErro(error.message);
@@ -44,7 +53,7 @@ export default function ModalCriarProduto({ lojaId, onClose, onCreated }: Props)
       ativo = false;
       previews.current.forEach(URL.revokeObjectURL);
     };
-  }, []);
+  }, [categoriaLojaId]);
 
   function adicionarFotos(evento: ChangeEvent<HTMLInputElement>) {
     const arquivos = Array.from(evento.target.files ?? []);
@@ -82,7 +91,7 @@ export default function ModalCriarProduto({ lojaId, onClose, onCreated }: Props)
       return;
     }
     if (!categoriaId) {
-      setErro("Escolha uma subcategoria.");
+      setErro("Escolha uma categoria.");
       return;
     }
 
@@ -105,15 +114,18 @@ export default function ModalCriarProduto({ lojaId, onClose, onCreated }: Props)
         throw new Error(produto?.message ?? "Não foi possível cadastrar o produto.");
       }
 
-      for (const foto of fotos) {
-        const dados = new FormData();
-        dados.append("imagem", foto.arquivo);
-        const envio = await fetch(`/api/products/${produto.id}/images`, { method: "POST", body: dados });
-        if (!envio.ok) {
-          setErro("Produto cadastrado, mas nem todas as fotos foram enviadas. Tente adicioná-las depois.");
-          onCreated?.(produto.id);
-          return;
+      try {
+        for (const foto of fotos) {
+          const dados = new FormData();
+          dados.append("imagem", foto.arquivo);
+          const envio = await fetch(`/api/products/${produto.id}/images`, { method: "POST", body: dados });
+          if (!envio.ok) throw new Error("Falha ao enviar uma das fotos.");
         }
+      } catch {
+        setCriadoParcialmente(true);
+        setErro("Produto cadastrado, mas nem todas as fotos foram enviadas. Feche esta janela e edite o produto para completar as fotos.");
+        onCreated?.(produto.id);
+        return;
       }
       onCreated?.(produto.id);
       onClose();
@@ -159,8 +171,8 @@ export default function ModalCriarProduto({ lojaId, onClose, onCreated }: Props)
           {areaFoto(0, true)}
           <div className="mb-2 mt-1 flex gap-6">{[1, 2, 3].map((indice) => areaFoto(indice))}</div>
           <input name="nome" aria-label="Nome do produto" placeholder="Nome do produto" required maxLength={120} className={campo} />
-          <select value={categoriaId} onChange={(evento) => setCategoriaId(evento.target.value)} aria-label="Subcategoria" required disabled={carregandoCategorias || categorias.length === 0} className={`${campo} appearance-auto text-[#777] disabled:opacity-60`}>
-            <option value="">{carregandoCategorias ? "Carregando subcategorias..." : "Subcategoria"}</option>
+          <select value={categoriaId} onChange={(evento) => setCategoriaId(evento.target.value)} aria-label="Categoria do produto" required disabled={carregandoCategorias || categorias.length === 0} className={`${campo} appearance-auto text-[#777] disabled:opacity-60`}>
+            <option value="">{carregandoCategorias ? "Carregando categorias..." : "Categoria"}</option>
             {categorias.map((categoria) => <option key={categoria.id} value={categoria.id}>{categoria.nome}</option>)}
           </select>
           <textarea name="descricao" aria-label="Descrição do produto" placeholder="Descrição do produto" rows={3} className="w-full resize-none rounded-2xl bg-white px-5 py-3 text-sm text-black placeholder:text-[#555] outline-none focus:ring-2 focus:ring-[#6A38F3]" />
@@ -170,9 +182,9 @@ export default function ModalCriarProduto({ lojaId, onClose, onCreated }: Props)
             <output aria-label="Quantidade em estoque" className="min-w-12 text-center text-4xl">{stock}</output>
             <button type="button" onClick={() => setStock((atual) => atual + 1)} aria-label="Aumentar estoque" className="flex h-11 w-11 items-center justify-center rounded-full border border-current"><Plus size={27} /></button>
           </div>
-          {categorias.length === 0 && !carregandoCategorias && <p className="text-center text-sm text-[#933]">Cadastre uma subcategoria antes de adicionar produtos.</p>}
+          {categorias.length === 0 && !carregandoCategorias && <p className="text-center text-sm text-[#933]">Nenhuma categoria disponível para esta loja.</p>}
           {erro && <p role="alert" className="text-center text-sm text-[#933]">{erro}</p>}
-          <button type="submit" disabled={salvando || categorias.length === 0} className="mx-auto mt-1 w-52 rounded-full bg-[#6A38F3] py-1.5 text-sm text-white shadow-md disabled:opacity-50">{salvando ? "Adicionando..." : "Adicionar"}</button>
+          <button type="submit" disabled={salvando || criadoParcialmente || categorias.length === 0} className="mx-auto mt-1 w-52 rounded-full bg-[#6A38F3] py-1.5 text-sm text-white shadow-md disabled:opacity-50">{salvando ? "Adicionando..." : "Adicionar"}</button>
         </form>
       </section>
     </div>
