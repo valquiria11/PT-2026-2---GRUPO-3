@@ -5,17 +5,27 @@ import { useState } from "react";
 import CartaoProduto from "../components/CartaoProduto";
 import { useProducts } from "../hooks/useProducts";
 import { imagemLoja, imagemProduto, type Produto } from "../lib/products";
+import Link from "next/link";
+import { Vegetables } from "@healthicons/react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Medicine02Icon } from "@hugeicons/core-free-icons"
+import { PiDress } from "react-icons/pi";
+import { LuGamepad2 } from "react-icons/lu";
+import { Icon } from "@iconify/react"
+import CIcon from "@coreui/icons-react";
+import { cilLaptop, cilHome } from "@coreui/icons"
+import DollIcon from "./../../public/categorias/DollIcon"
 
 
 const CATEGORIAS = [
-  { id: 1, nome: "Mercado", icone: "🍎" },
-  { id: 2, nome: "Farmácia", icone: "💊" },
-  { id: 3, nome: "Beleza", icone: "💄" },
-  { id: 4, nome: "Moda", icone: "👗" },
-  { id: 5, nome: "Eletrônicos", icone: "💻" },
-  { id: 6, nome: "Jogos", icone: "🎮" },
-  { id: 7, nome: "Brinquedos", icone: "🧸" },
-  { id: 8, nome: "Casa", icone: "🏠" },
+  { id: 1, nome: "Eletrônicos", icone: <CIcon icon={cilLaptop}/>},
+    { id: 2, nome: "Farmácia", icone: <HugeiconsIcon icon={Medicine02Icon}/> },
+    { id: 3, nome: "Beleza", icone: <Icon icon="streamline-ultimate:make-up-lipstick"/>},
+    { id: 4, nome: "Moda", icone: <PiDress/> },
+    { id: 5, nome: "Mercado", icone: <Vegetables/> },
+    { id: 6, nome: "Jogos", icone: <LuGamepad2/> },
+    { id: 7, nome: "Brinquedos", icone: <DollIcon/> },
+    { id: 8, nome: "Casa", icone: <CIcon icon={cilHome}/>  },
 ];
 
 
@@ -110,18 +120,32 @@ export default function FeedPage() {
         {erro && <p role="alert" className="text-[#C4002B]">{erro}</p>}
         {!carregando && !erro && produtos.length === 0 && <p>Nenhum produto cadastrado.</p>}
 
-        {/* categorias */}
+{/* categorias */}
         <section className="mb-12">
-          <h2 className="text-2xl font-bold text-[#171918] mb-6">Categoria</h2>
+          <div className="flex justify-between items-baseline mb-6">
+            <h2 className="text-2xl font-bold text-[#171918]">Categoria</h2>
+            <Link
+              href="/lojas"
+              className="text-xs text-[#6735E8] font-bold hover:underline"
+            >
+              ver mais
+            </Link>
+          </div>
+
           <div className="flex items-center gap-4 overflow-x-auto pb-4 scrollbar-none -mr-6 pr-6">
             {CATEGORIAS.map((cat) => (
-              <div
+              <Link
                 key={cat.id}
-                className="bg-white rounded-3xl p-4 min-w-[130px] h-[130px] flex flex-col items-center justify-center shadow-sm cursor-pointer hover:scale-105 transition-transform shrink-0"
+                href={`/categoria/${cat.id}`}
+                className="group bg-white rounded-3xl p-4 min-w-[130px] h-[130px] flex flex-col items-center justify-center shadow-sm cursor-pointer hover:scale-105 transition-transform shrink-0"
               >
-                <span className="text-3xl mb-2">{cat.icone}</span>
-                <span className="text-xs font-bold text-[#171918]">{cat.nome}</span>
-              </div>
+                <span className="text-3xl text-[#6A38F3] group-hover:opacity-60 flex items-center justify-center [&_svg]:w-12 [&_svg]:h-12 mb-2">
+                  {cat.icone}
+                </span>
+                <span className="text-xs font-bold text-[#171918] group-hover:opacity-55">
+                  {cat.nome}
+                </span>
+              </Link>
             ))}
           </div>
         </section>

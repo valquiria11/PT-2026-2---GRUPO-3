@@ -5,28 +5,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ChevronLeft, Star, User } from "lucide-react";
-import type { Avaliacao } from "@/app/data/produtos";
 import { imagemLoja, type Produto } from "@/app/lib/products";
 import RolagemHorizontal from "@/app/components/setaRolarProdutos";
 
-// só pra aparecer avaliação embaixo
-const AVALIACOES_PADRAO: Avaliacao[] = [
-  {
-    id: 1,
-    usuario: "Gaby",
-    fotoUsuario: "",
-    comentario: "ai que delicia",
-    estrelas: 5,
-  },
-  {
-    id: 2,
-    usuario: "Gabriel",
-    fotoUsuario: "",
-    comentario:
-      "veio quebrado",
-    estrelas: 1
-  },
-];
+type AvaliacaoProduto = {
+  id: number;
+  nota: number;
+  comentario: string | null;
+  usuario: { id: number; nome: string; username: string };
+};
+
+type ResultadoAvaliacoes = { avaliacoes: AvaliacaoProduto[] };
 
 type ProdutoDetalhe = Produto & { descricao: string | null };
 
@@ -44,6 +33,11 @@ function ConteudoProduto() {
   const [fotoSelecionada, setFotoSelecionada] = useState<{ produtoId: number; url: string } | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
+  const [avaliacoes, setAvaliacoes] = useState<{
+    produtoId: number;
+    itens: AvaliacaoProduto[];
+    erro: string;
+  } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -79,6 +73,43 @@ function ConteudoProduto() {
     return () => controller.abort();
   }, [idProduto]);
 
+  useEffect(() => {
+    if (!Number.isSafeInteger(idProduto) || idProduto <= 0) return;
+    const controller = new AbortController();
+
+    async function carregarAvaliacoes() {
+      try {
+        const resposta = await fetch(`/api/products/${idProduto}/reviews`, {
+          signal: controller.signal,
+        });
+        const dados: unknown = await resposta.json().catch(() => null);
+        if (!resposta.ok) {
+          const mensagem = dados && typeof dados === "object" && "message" in dados
+            ? String(dados.message)
+            : "Não foi possível carregar as avaliações.";
+          throw new Error(mensagem);
+        }
+        if (!dados || typeof dados !== "object" || !("avaliacoes" in dados) || !Array.isArray(dados.avaliacoes)) {
+          throw new Error("Resposta inválida das avaliações.");
+        }
+        if (!controller.signal.aborted) {
+          setAvaliacoes({ produtoId: idProduto, itens: (dados as ResultadoAvaliacoes).avaliacoes, erro: "" });
+        }
+      } catch (falha) {
+        if (!controller.signal.aborted) {
+          setAvaliacoes({
+            produtoId: idProduto,
+            itens: [],
+            erro: falha instanceof Error ? falha.message : "Não foi possível carregar as avaliações.",
+          });
+        }
+      }
+    }
+
+    void carregarAvaliacoes();
+    return () => controller.abort();
+  }, [idProduto]);
+
   const idValido = Number.isSafeInteger(idProduto) && idProduto > 0;
 
   if (carregando && idValido) {
@@ -108,7 +139,8 @@ function ConteudoProduto() {
     ? fotoSelecionada.url
     : fotosGaleria[0] || "";
   const logoLoja = imagemLoja(produto.loja.logo_url);
-  const listaAvaliacoes = AVALIACOES_PADRAO;
+  const avaliacoesAtuais = avaliacoes?.produtoId === idProduto ? avaliacoes : null;
+  const listaAvaliacoes = avaliacoesAtuais?.itens ?? [];
 
   return (
     <main className="min-h-screen bg-[#F7F4E8] overflow-x-hidden">
@@ -226,13 +258,20 @@ function ConteudoProduto() {
           </div>
         </div>
 
-        {/* avalaiaçoes embaixo */}
+        {/* Avaliações cadastradas para este produto */}
         <section className="mt-16 pt-4">
           <h2 className="text-2xl md:text-3xl font-bold text-[#171918] mb-6">
             Avaliações
           </h2>
 
-          <RolagemHorizontal className="gap-6 pb-4">
+          {!avaliacoesAtuais ? (
+            <p>Carregando avaliações...</p>
+          ) : avaliacoesAtuais.erro ? (
+            <p role="alert">{avaliacoesAtuais.erro}</p>
+          ) : listaAvaliacoes.length === 0 ? (
+            <p>Este produto ainda não tem avaliações.</p>
+          ) : (
+            <RolagemHorizontal className="gap-6 pb-4">
             {listaAvaliacoes.map((av) => (
               <div
                 key={av.id}
@@ -241,24 +280,15 @@ function ConteudoProduto() {
                 {/* Lado Esquerdo: Foto + Nome e Comentário */}
                 <div className="flex items-start gap-5">
                   <div className="relative w-24 h-24 rounded-2xl overflow-hidden bg-gray-100 shrink-0 flex items-center justify-center">
-                    {av.fotoUsuario ? (
-                      <Image
-                        src={av.fotoUsuario}
-                        alt={av.usuario}
-                        fill
-                        className="object-cover"
-                      />
-                    ) : (
-                      <User className="w-10 h-10 text-gray-400" />
-                    )}
+                    <User className="w-10 h-10 text-gray-400" />
                   </div>
 
                   <div className="pt-1">
                     <h3 className="text-xl font-bold text-[#171918]">
-                      {av.usuario}
+                      {av.usuario.nome}
                     </h3>
                     <p className="text-base text-gray-700 mt-2 leading-relaxed">
-                      {av.comentario}
+                      {av.comentario || "Sem comentário."}
                     </p>
                   </div>
                 </div>
@@ -269,7 +299,7 @@ function ConteudoProduto() {
                     <Star
                       key={i}
                       className={`w-6 h-6 ${
-                        i < av.estrelas
+                        i < av.nota
                           ? "fill-[#FFE600] text-[#FFE600]"
                           : "fill-gray-200 text-gray-200"
                       }`}
@@ -278,7 +308,8 @@ function ConteudoProduto() {
                 </div>
               </div>
             ))}
-          </RolagemHorizontal>
+            </RolagemHorizontal>
+          )}
         </section>
       </div>
     </main>
