@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function Cadastro() {
   const [formData, setFormData] = useState({
@@ -14,6 +15,8 @@ export default function Cadastro() {
     confirmPassword: "",
   });
 
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const router = useRouter();
@@ -137,27 +140,49 @@ export default function Cadastro() {
             className="w-full rounded-full bg-[#F7F4E8] px-6 py-4 mb-4 text-gray-700 outline-none"
           />
 
-          <input
-            type="password"
-            name="password"
-            placeholder="Senha"
-            aria-label="Senha"
-            value={formData.password}
-            onChange={handleChange}
-            required
-            className="w-full rounded-full bg-[#F7F4E8] px-6 py-4 mb-4 text-gray-700 outline-none"
-          />
+          <div className="relative w-full mb-4">
+            <input
+              type={showPassword ? "text" : "password"}
+              name="password"
+              placeholder="Senha"
+              aria-label="Senha"
+              value={formData.password}
+              onChange={handleChange}
+              required
+              className="w-full rounded-full bg-[#F7F4E8] pl-6 pr-14 py-4 text-gray-700 outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+              className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 cursor-pointer"
+            >
+              {showPassword ? <EyeOff size={22} /> : <Eye size={22} />}
+            </button>
+          </div>
 
-          <input
-            type="password"
-            name="confirmPassword"
-            placeholder="Confirmar Senha"
-            aria-label="Confirmar Senha"
-            value={formData.confirmPassword}
-            onChange={handleChange}
-            required
-            className="w-full rounded-full bg-[#F7F4E8] px-6 py-4 mb-8 text-gray-700 outline-none"
-          />
+          <div className="relative w-full mb-8">
+            <input
+              type={showConfirmPassword ? "text" : "password"}
+              name="confirmPassword"
+              placeholder="Confirmar Senha"
+              aria-label="Confirmar Senha"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              required
+              className="w-full rounded-full bg-[#F7F4E8] pl-6 pr-14 py-4 text-gray-700 outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              aria-label={
+                showConfirmPassword ? "Ocultar senha" : "Mostrar senha"
+              }
+              className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 cursor-pointer"
+            >
+              {showConfirmPassword ? <EyeOff size={22} /> : <Eye size={22} />}
+            </button>
+          </div>
 
           <button
             type="submit"
