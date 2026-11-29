@@ -33,6 +33,7 @@ export async function GET(
         );
     }
 }
+
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const token = (await cookies()).get("stockio_session")?.value;
   if (!token) {

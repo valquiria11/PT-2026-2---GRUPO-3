@@ -295,15 +295,9 @@ function ConteudoCategoria() {
     <main className="min-h-screen bg-[#F6F3E4]">
 
       {/* Banner da categoria */}
-      <section className="relative w-full overflow-hidden bg-black lg:h-[540px]">
-
-        <div className="absolute inset-x-0 top-0 z-20">
-          {/* Navbar */}
-        </div>
-
-        <div className="mx-auto flex h-full w-full max-w-[1058px] flex-col items-center px-6 pt-28 lg:flex-row lg:items-start lg:px-0 lg:pt-0">
-
-          <h1 className="text-center text-3xl font-semibold leading-tight text-[#F7F4E8] sm:text-5xl lg:flex-1 lg:pr-2 lg:pt-[216px] lg:text-right lg:text-[48px] lg:leading-[61px]">
+      <section className="relative w-full overflow-hidden bg-black lg:h-[400px]">
+        <div className="mx-auto flex h-full w-full max-w-[1058px] flex-col items-center px-6 pt-8 lg:flex-row lg:items-start lg:px-0 lg:pt-0">
+          <h1 className="text-center text-3xl font-semibold leading-tight text-[#F7F4E8] sm:text-5xl lg:flex-1 lg:pr-2 lg:pt-[115px] lg:text-right lg:text-[48px] lg:leading-[61px]">
             O universo de{" "}
             <strong className="font-bold">
               {categoriaPrincipal.nome}
@@ -312,7 +306,7 @@ function ConteudoCategoria() {
             em um só lugar
           </h1>
 
-          <div className="relative mt-8 h-72 w-48 shrink-0 sm:h-80 lg:mt-[114px] lg:h-[766px] lg:w-[296px]">
+          <div className="relative mt-4 h-72 w-48 shrink-0 sm:h-80 lg:mt-[24px] lg:h-[766px] lg:w-[296px]">
             <Image
               src="/mascote2.png"
               alt="Mascote da plataforma"
@@ -322,7 +316,6 @@ function ConteudoCategoria() {
               className="object-contain object-top"
             />
           </div>
-
         </div>
       </section>
 

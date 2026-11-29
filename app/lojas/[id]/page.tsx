@@ -348,9 +348,10 @@ function LojaConteudo(){
                 autorNome={avaliacao.usuario.nome}
                 nota={avaliacao.nota}
                 comentario={avaliacao.comentario ?? ""}
+                href={`/lojas/${lojaId}/avaliacao/${avaliacao.id}`}
               />
             </div>
-            ))};
+            ))}
 
           </div>
         ) : ( <p className="text-gray-500 text-3xl">

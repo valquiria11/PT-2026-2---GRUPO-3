@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import CartaoProduto from "../components/CartaoProduto";
 import { useProducts } from "../hooks/useProducts";
+import { useLojas } from "../hooks/useLojas";
 import { imagemLoja, imagemProduto, type Produto } from "../lib/products";
 import Link from "next/link";
 import { Vegetables } from "@healthicons/react"
@@ -11,6 +12,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Medicine02Icon } from "@hugeicons/core-free-icons"
 import { PiDress } from "react-icons/pi";
 import { LuGamepad2 } from "react-icons/lu";
+import { CiSearch, CiFilter } from "react-icons/ci";
 import { Icon } from "@iconify/react"
 import CIcon from "@coreui/icons-react";
 import { cilLaptop, cilHome } from "@coreui/icons"
@@ -29,22 +31,21 @@ const CATEGORIAS = [
 ];
 
 
-const LOJAS = [
-  { id: 1, nome: "CJR", categoria: "mercado", logoUrl: "/lojas/cjr.png" },
-  { id: 2, nome: "Rare Beauty", categoria: "beleza", logoUrl: "/lojas/rare.png" },
-  { id: 3, nome: "The Croc Brew", categoria: "mercado", logoUrl: "/lojas/croc.png" },
-  { id: 4, nome: "Mini Reno", categoria: "casa", logoUrl: "/lojas/minireno.png" },
-  { id: 5, nome: "amoca", categoria: "moda", logoUrl: "/lojas/amoca.png" },
-  { id: 6, nome: "Repiit", categoria: "eletrônicos", logoUrl: "/lojas/repiit.png" },
-  { id: 7, nome: "Creamy", categoria: "beleza", logoUrl: "/lojas/creamy.png" },
-];
+// categorias que aparecem como seções de produtos no feed (mesmos nomes do seed)
+const SECOES_PRODUTOS = ["Mercado", "Beleza", "Moda"];
 
-function CartaoDoBanco({ produto }: { produto: Produto }) {
+const normalizar = (texto: string) => texto.trim().toLowerCase();
+
+const formatarPreco = (preco: number) =>
+  preco.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+function cartaoDoProduto(produto: Produto) {
   return (
     <CartaoProduto
+      key={produto.id}
       id={produto.id}
       nome={produto.nome}
-      preco={produto.preco.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+      preco={formatarPreco(produto.preco)}
       disponivel={produto.stock > 0}
       imagemUrl={imagemProduto(produto) ?? ""}
       lojaUrl={imagemLoja(produto.loja.logo_url)}
@@ -53,13 +54,17 @@ function CartaoDoBanco({ produto }: { produto: Produto }) {
   );
 }
 
+
 export default function FeedPage() {
   const [busca, setBusca] = useState("");
-  const { produtos, carregando, erro } = useProducts(busca);
-  const produtosDaCategoria = (nome: string) =>
-    produtos.filter((produto) =>
-      produto.categoria.nome.toLocaleLowerCase("pt-BR") === nome.toLocaleLowerCase("pt-BR")
-    );
+  const { produtos, carregando, erro } = useProducts(busca, busca.trim().length > 0);
+  // todos os produtos do banco (populado pelo seed), separados por categoria abaixo
+  const {
+    produtos: catalogo,
+    carregando: carregandoCatalogo,
+    erro: erroCatalogo,
+  } = useProducts("");
+  const { lojas, carregando: carregandoLojas, erro: erroLojas } = useLojas();
 
   return (
     <main className="min-h-screen bg-[#F7F4E8] overflow-x-hidden">
@@ -108,38 +113,30 @@ export default function FeedPage() {
             {!carregando && !erro && produtos.length === 0 && <p>Nenhum produto encontrado.</p>}
             {!carregando && !erro && (
               <div className="flex gap-5 overflow-x-auto pb-4">
-                {produtos.map((produto) => (
-                  <CartaoDoBanco key={produto.id} produto={produto} />
-                ))}
+                {produtos.map(cartaoDoProduto)}
               </div>
             )}
           </section>
         ) : (
           <>
-        {carregando && <p role="status">Carregando produtos...</p>}
-        {erro && <p role="alert" className="text-[#C4002B]">{erro}</p>}
-        {!carregando && !erro && produtos.length === 0 && <p>Nenhum produto cadastrado.</p>}
 
 {/* categorias */}
         <section className="mb-12">
           <div className="flex justify-between items-baseline mb-6">
             <h2 className="text-2xl font-bold text-[#171918]">Categoria</h2>
-            <Link
-              href="/lojas"
-              className="text-xs text-[#6735E8] font-bold hover:underline"
-            >
-              ver mais
-            </Link>
+            
+              
+            
           </div>
 
-          <div className="flex items-center gap-4 overflow-x-auto pb-4 scrollbar-none -mr-6 pr-6">
+          <div className="grid grid-cols-4 lg:grid-cols-8 gap-3">
             {CATEGORIAS.map((cat) => (
               <Link
                 key={cat.id}
                 href={`/categoria/${cat.id}`}
-                className="group bg-white rounded-3xl p-4 min-w-[130px] h-[130px] flex flex-col items-center justify-center shadow-sm cursor-pointer hover:scale-105 transition-transform shrink-0"
+                className="group bg-white rounded-3xl p-3 h-[112px] flex flex-col items-center justify-center shadow-sm cursor-pointer hover:scale-105 transition-transform"
               >
-                <span className="text-3xl text-[#6A38F3] group-hover:opacity-60 flex items-center justify-center [&_svg]:w-12 [&_svg]:h-12 mb-2">
+                <span className="text-3xl text-[#6A38F3] group-hover:opacity-60 flex items-center justify-center [&_svg]:w-10 [&_svg]:h-10 mb-1.5">
                   {cat.icone}
                 </span>
                 <span className="text-xs font-bold text-[#171918] group-hover:opacity-55">
@@ -150,59 +147,47 @@ export default function FeedPage() {
           </div>
         </section>
 
-        {/* mercado */}
-        <section id="produtos" className="mb-12">
-          <div className="flex justify-between items-baseline mb-6">
-            <h2 className="text-2xl font-bold text-[#171918]">
-              Produtos <span className="text-xs text-[#6735E8] font-normal">em Mercado</span>
-            </h2>
-            <button className="text-xs text-[#6735E8] font-bold hover:underline">
-              ver mais
-            </button>
-          </div>
+        {/* produtos por categoria */}
+        {SECOES_PRODUTOS.map((categoria, indice) => {
+          const produtosDaCategoria = catalogo.filter(
+            (produto) => normalizar(produto.categoria.nome) === normalizar(categoria),
+          );
 
-          <div className="flex gap-5 overflow-x-auto pb-4 scrollbar-none -mr-6 pr-6">
-            {produtosDaCategoria("Mercado").map((produto) => (
-              <CartaoDoBanco key={produto.id} produto={produto} />
-            ))}
-          </div>
-        </section>
+          const categoriaInfo = CATEGORIAS.find(
+            (cat) => normalizar(cat.nome) === normalizar(categoria),
+          );
 
-        {/* beleza */}
-        <section className="mb-12">
-          <div className="flex justify-between items-baseline mb-6">
-            <h2 className="text-2xl font-bold text-[#171918]">
-              Produtos <span className="text-xs text-[#6735E8] font-normal">em Beleza</span>
-            </h2>
-            <button className="text-xs text-[#6735E8] font-bold hover:underline">
-              ver mais
-            </button>
-          </div>
+          return (
+            <section
+              key={categoria}
+              // a primeira seção é o destino do link "#produtos"
+              id={indice === 0 ? "produtos" : undefined}
+              className="mb-12"
+            >
+              <div className="flex justify-between items-baseline mb-6">
+                <h2 className="text-2xl font-bold text-[#171918]">
+                  Produtos <span className="text-xs text-[#6735E8] font-normal">em {categoria}</span>
+                </h2>
+                <Link
+                  href={categoriaInfo ? `/categoria/${categoriaInfo.id}` : "/lojas"}
+                  className="text-xs text-[#6735E8] font-bold hover:underline"
+                >
+                  ver mais
+                </Link>
+              </div>
 
-          <div className="flex gap-5 overflow-x-auto pb-4 scrollbar-none -mr-6 pr-6">
-            {produtosDaCategoria("Beleza").map((produto) => (
-              <CartaoDoBanco key={produto.id} produto={produto} />
-            ))}
-          </div>
-        </section>
+              {carregandoCatalogo && <p role="status">Carregando produtos...</p>}
+              {erroCatalogo && <p role="alert" className="text-[#C4002B]">{erroCatalogo}</p>}
+              {!carregandoCatalogo && !erroCatalogo && produtosDaCategoria.length === 0 && (
+                <p>Nenhum produto nesta categoria.</p>
+              )}
 
-        {/* moda */}
-        <section className="mb-12">
-          <div className="flex justify-between items-baseline mb-6">
-            <h2 className="text-2xl font-bold text-[#171918]">
-              Produtos <span className="text-xs text-[#6735E8] font-normal">em Moda</span>
-            </h2>
-            <button className="text-xs text-[#6735E8] font-bold hover:underline">
-              ver mais
-            </button>
-          </div>
-
-          <div className="flex gap-5 overflow-x-auto pb-4 scrollbar-none -mr-6 pr-6">
-            {produtosDaCategoria("Moda").map((produto) => (
-              <CartaoDoBanco key={produto.id} produto={produto} />
-            ))}
-          </div>
-        </section>
+              <div className="flex gap-5 overflow-x-auto pb-4 scrollbar-none -mr-6 pr-6">
+                {produtosDaCategoria.map(cartaoDoProduto)}
+              </div>
+            </section>
+          );
+        })}
 
         {/* lojas */}
         <section className="mb-16 pt-6">
@@ -215,32 +200,54 @@ export default function FeedPage() {
                   <path d="m6 9 6 6 6-6" />
                 </svg>
               </div>
-              <button className="text-xs text-[#6735E8] font-bold hover:underline">
+              <Link
+                href="/lojas"
+                className="text-xs text-[#6735E8] font-bold hover:underline"
+              >
                 ver mais
-              </button>
+              </Link>
             </div>
           </div>
 
+          {carregandoLojas && <p role="status">Carregando lojas...</p>}
+          {erroLojas && <p role="alert" className="text-[#C4002B]">{erroLojas}</p>}
+          {!carregandoLojas && !erroLojas && lojas.length === 0 && <p>Nenhuma loja cadastrada.</p>}
+
           {/* imagens loja */}
           <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-none -mr-6 pr-6">
-            {LOJAS.map((loja) => (
-              <div key={loja.id} className="flex flex-col items-center min-w-[110px] shrink-0">
-                <div className="relative w-36 h-36 rounded-full overflow-hidden bg-white shadow-sm border border-gray-100 cursor-pointer hover:scale-105 transition-transform">
-                  <Image
-                    src={loja.logoUrl}
-                    alt={loja.nome}
-                    fill
-                    className="object-cover"
-                  />
+            {lojas.map((loja) => {
+              const logo = imagemLoja(loja.logo_url);
+
+              return (
+                <div key={loja.id} className="flex flex-col items-center min-w-[110px] shrink-0">
+                  <Link
+                    href={`/lojas/${loja.id}`}
+                    aria-label={`Abrir loja ${loja.nome}`}
+                    className="block relative w-36 h-36 rounded-full overflow-hidden bg-white shadow-sm border border-gray-100 cursor-pointer hover:scale-105 transition-transform"
+                  >
+                    {logo ? (
+                      <Image
+                        src={logo}
+                        alt={loja.nome}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-5xl font-bold text-[#171918]">
+                        {loja.nome[0]}
+                      </span>
+                    )}
+                  </Link>
+                  <span className="text-sm font-bold text-[#171918] mt-2 text-center">
+                    {loja.nome}
+                  </span>
+                  <span className="text-xs text-[#6735E8] lowercase">
+                    {loja.categoria?.nome}
+                  </span>
                 </div>
-                <span className="text-sm font-bold text-[#171918] mt-2 text-center">
-                  {loja.nome}
-                </span>
-                <span className="text-xs text-[#6735E8] capitalize">
-                  {loja.categoria}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
           </>
