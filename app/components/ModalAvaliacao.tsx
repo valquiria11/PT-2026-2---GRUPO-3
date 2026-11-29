@@ -88,7 +88,7 @@ function ConteudoModalAvaliacao({
 
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col items-center">
           {/* 5 estrelas grandes */}
-          <div className="flex items-center justify-center gap-3 my-2">
+          <div className="flex items-center justify-center gap-4 my-2">
             {[1, 2, 3, 4, 5].map((valor) => {
               const ativa = valor <= (hoverEstrela || estrelas);
               return (
@@ -102,7 +102,7 @@ function ConteudoModalAvaliacao({
                   className="transition-transform hover:scale-110 cursor-pointer focus:outline-none"
                 >
                   <Star
-                    className={`w-12 h-12 md:w-14 md:h-14 stroke-[1.2] transition-colors ${
+                    className={`w-19 h-19 md:w-[90px] md:h-23 stroke-[0.4] transition-colors ${
                       ativa
                         ? "fill-[#FFE600] text-[#6735E8]"
                         : "fill-transparent text-[#6735E8]"
