@@ -1,14 +1,14 @@
 export type Produto = {
   id: number;
   nome: string;
+  descricao: string | null;
   preco: number;
   stock: number;
   categoria_id: number;
   createdAt: string;
-  descricao?: string | null;
   categoria: { id: number; nome: string };
   loja: { id: number; nome: string; logo_url: string | null; usuario_id?: number };
-  imagens: { image_url: string; pedido: number }[];
+  imagens: { id: number; image_url: string; pedido: number }[];
 };
 
 function urlImagemProduto(url: string) {

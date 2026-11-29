@@ -80,7 +80,7 @@ function ConteudoModalAvaliacao({
           <X className="w-6 h-6 stroke-[2]" />
         </button>
 
-       
+
         <h2 className="text-2xl md:text-[26px] text-[#171918] font-normal tracking-tight">
           Você está avaliando{" "}
           <span className="font-semibold">{nomeLoja}</span>
