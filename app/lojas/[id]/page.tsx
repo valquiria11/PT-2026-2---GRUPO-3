@@ -14,6 +14,7 @@ import api from "@/app/services/api";
 import axios from "axios";
 import { LuPen } from "react-icons/lu";
 import { MdKeyboardArrowLeft, MdKeyboardArrowRight } from "react-icons/md";
+import ModalEditarLoja from "@/app/components/ModalEditarLoja";
 
 type Lojas = {
     id: number;
@@ -133,7 +134,7 @@ function LojaConteudo(){
   const [avaliacoesLojas, setAvaliacoesLojas] = useState<ResultadoAvaliacoes | null>(null);
   const [avaliacoesProd, setAvaliacoesProd] = useState<ResultadoAvaliacoes | null>(null);
   const [pagina, setPagina] = useState(1);
-
+  const [modalEditarAberto, setModalEditarAberto] = useState(false);
 
   //API
   useEffect(() => {
@@ -187,7 +188,6 @@ function LojaConteudo(){
     async function login() {
       try {
         const res = await axios.get<Usuario>("/api/session");
-        console.log("Resposta completa:", res.data);
         setUsuarioLogado(res.data)
       } catch {
         setUsuarioLogado(null);
@@ -283,23 +283,23 @@ function LojaConteudo(){
             </div>
 
           {/*Botões modais*/}
-          {donoDaLoja &&  
-              <div className="absolute right-0 px-25 flex flex-col gap-3">
+          {donoDaLoja && (
+              <div className="absolute right-0 py-10 px-25 flex flex-col gap-4">
                 <button
                   type="button"
-                  // onClick={() => setModalAberto(true)}
-                  className="rounded-full w-[45px] h-[45px] bg-[#6A38F3] flex justify-center items-center text-white text-6xl">
+                   onClick={() => {setModalEditarAberto(true)}}
+                  className="rounded-full hover:opacity-80 w-[45px] h-[45px] bg-[#6A38F3] flex justify-center items-center text-white text-6xl">
                   <LuPen size={30}></LuPen>
                 </button>
                 <button
                   type="button"
                   onClick={() => setCriandoProduto(true)}
                   aria-label="Adicionar produto"
-                  className="rounded-full w-[45px] h-[45px] bg-[#6A38F3] flex cursor-pointer justify-center text-white text-6xl">
+                  className="rounded-full hover:opacity-80 w-[45px] h-[45px] bg-[#6A38F3] flex cursor-pointer justify-center text-white text-6xl">
                   <span>+</span>
                 </button>
               </div>
-          }
+          )}
 
             {/*Autor*/}
             <div className="absolute bottom-[35px] right-0 mx-25">
@@ -376,7 +376,7 @@ function LojaConteudo(){
               />
             ))}
           </div>
-        ) : ( <p className="text-red-400 text-3xl">Produtos avaliados nesta loja.</p>
+        ) : ( <p className="text-red-400 text-2xl py-5">Esta loja não possui produtos avaliados.</p>
         )}
 
       </section>
@@ -439,7 +439,10 @@ function LojaConteudo(){
           lojaId={loja.id}
           categoriaLojaId={loja.categoria_id}
           onClose={() => setCriandoProduto(false)}
-          onCreated={recarregar}
+          onCreated={() => {
+            recarregar();
+            setCriandoProduto(false);
+          }}
         />
       )}
       {donoDaLoja && produtoEmEdicao && (
@@ -449,6 +452,25 @@ function LojaConteudo(){
           onSaved={recarregar}
         />
       )}
+      {donoDaLoja && modalEditarAberto && (
+      <ModalEditarLoja
+        loja={loja}
+        onFechar={() => setModalEditarAberto(false)}
+        onLojaEditada={(lojaAtualizada) => {
+          setLojas((lojasAtuais) =>
+            lojasAtuais.map((item) =>
+              item.id === lojaAtualizada.id
+              ? { ...item, ...lojaAtualizada }
+               : item
+              )
+             );
+          }}
+        onLojaExcluida={() => {
+          setModalEditarAberto(false);
+        }}
+        />
+      )}
+
     </main>
   )
 }

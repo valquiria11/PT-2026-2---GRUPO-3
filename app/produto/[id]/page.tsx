@@ -273,8 +273,9 @@ function ConteudoProduto() {
           ) : (
             <RolagemHorizontal className="gap-6 pb-4">
             {listaAvaliacoes.map((av) => (
-              <div
+              <Link
                 key={av.id}
+                href={`/produto/${idProduto}/avaliacao/${av.id}`}
                 className="bg-white rounded-[32px] p-6 shadow-sm flex items-start justify-between gap-6 min-w-[680px] md:min-w-[780px] max-w-[820px] shrink-0"
               >
                 {/* Lado Esquerdo: Foto + Nome e Comentário */}
@@ -306,7 +307,7 @@ function ConteudoProduto() {
                     />
                   ))}
                 </div>
-              </div>
+              </Link>
             ))}
             </RolagemHorizontal>
           )}
