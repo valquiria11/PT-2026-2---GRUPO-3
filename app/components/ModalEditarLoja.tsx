@@ -143,11 +143,11 @@ export default function ModalEditarLoja({
       if (imagens.sticker) {
         formulario.append("sticker", imagens.sticker);
       }
-    
+
       if (imagens.logo) {
         formulario.append("logo", imagens.logo);
       }
-    
+
       if (imagens.banner) {
         formulario.append("banner", imagens.banner);
       }
@@ -210,7 +210,7 @@ export default function ModalEditarLoja({
         };
         onLojaEditada(lojaAtualizada);
         const dadosImagem = await atualizarImagens();
-        
+
         if (dadosImagem) {
           lojaAtualizada = {
           ...lojaAtualizada,
@@ -313,7 +313,7 @@ export default function ModalEditarLoja({
         if (event.target === event.currentTarget && !carregando && !excluindo) onFechar();
       }}
     >
-      
+
       <section className="relative rounded-2xl max-h-[95vh] w-full max-w-[523px] overflow-y-auto bg-[#EEEEEE] px-8 py-8 sm:px-14">
         <button
           type="button"

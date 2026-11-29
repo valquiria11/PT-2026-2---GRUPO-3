@@ -1,266 +1,186 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
-import Image from "next/image";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { ChevronLeft, Pencil, Star, Send, User } from "lucide-react";
-import { TODOS_PRODUTOS, Avaliacao, RespostaAvaliacao } from "@/app/data/produtos";
-import {
-  obterAvaliacoesDoProduto,
-  salvarAvaliacaoNoProduto,
-  formatarTempoRelativo,
-} from "@/app/utils/avaliacoesStorage";
+import { useParams } from "next/navigation";
+import { ChevronLeft, Pencil, Send, Star, User } from "lucide-react";
+
+type Comentario = {
+  id: number;
+  conteudo: string | null;
+  createdAt: string;
+  usuario: { id: number; nome: string };
+};
+type Avaliacao = {
+  id: number;
+  nota: number;
+  comentario: string | null;
+  createdAt: string;
+  usuario: { id: number; nome: string };
+  comentarios: Comentario[];
+};
+
+function dataLegivel(data: string) {
+  return new Date(data).toLocaleDateString("pt-BR");
+}
 
 function ConteudoAvaliacao() {
-  const params = useParams();
-  const router = useRouter();
-  const idProduto = Number(params.id);
-  const idAvaliacao = Number(params.avaliacaoId);
-
-  const produto = TODOS_PRODUTOS.find((p) => p.id === idProduto);
-
+  const { id, avaliacaoId } = useParams<{ id: string; avaliacaoId: string }>();
   const [avaliacao, setAvaliacao] = useState<Avaliacao | null>(null);
+  const [usuarioId, setUsuarioId] = useState<number | null>(null);
   const [carregando, setCarregando] = useState(true);
-  const [novoComentario, setNovoComentario] = useState("");
+  const [erro, setErro] = useState("");
   const [editando, setEditando] = useState(false);
-  const [textoAvaliacao, setTextoAvaliacao] = useState("");
+  const [texto, setTexto] = useState("");
+  const [resposta, setResposta] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  const carregar = useCallback(async (signal?: AbortSignal) => {
+    const respostaHttp = await fetch(`/api/products/${id}/reviews`, { signal });
+    const dados = await respostaHttp.json();
+    if (!respostaHttp.ok || !Array.isArray(dados?.avaliacoes)) {
+      throw new Error(dados?.message || "Não foi possível carregar a avaliação.");
+    }
+    const encontrada = (dados.avaliacoes as Avaliacao[]).find((item) => item.id === Number(avaliacaoId));
+    if (!encontrada) throw new Error("Avaliação não encontrada.");
+    if (!signal?.aborted) {
+      setAvaliacao(encontrada);
+      setTexto(encontrada.comentario || "");
+    }
+  }, [id, avaliacaoId]);
 
   useEffect(() => {
-    const todas = obterAvaliacoesDoProduto(idProduto);
-    const encontrada = todas.find((a) => a.id === idAvaliacao) || null;
-    setAvaliacao(encontrada);
-    if (encontrada) {
-      setTextoAvaliacao(encontrada.comentario);
+    const controller = new AbortController();
+    async function iniciar() {
+      try {
+        if (!/^[1-9]\d*$/.test(id) || !/^[1-9]\d*$/.test(avaliacaoId)) {
+          throw new Error("Avaliação inválida.");
+        }
+        await carregar(controller.signal);
+        const sessao = await fetch("/api/session", { signal: controller.signal });
+        if (sessao.ok) {
+          const usuario = await sessao.json();
+          if (!controller.signal.aborted) setUsuarioId(usuario.id);
+        }
+      } catch (falha) {
+        if (!controller.signal.aborted) setErro(falha instanceof Error ? falha.message : "Erro ao carregar.");
+      } finally {
+        if (!controller.signal.aborted) setCarregando(false);
+      }
     }
-    setCarregando(false);
-  }, [idProduto, idAvaliacao]);
+    void iniciar();
+    return () => controller.abort();
+  }, [id, avaliacaoId, carregar]);
 
-  if (carregando) {
-    return <div className="min-h-screen bg-[#F7F4E8]" />;
+  async function salvarEdicao() {
+    if (!texto.trim() || salvando) return;
+    setSalvando(true);
+    setErro("");
+    try {
+      const http = await fetch(`/api/products/${id}/reviews/${avaliacaoId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texto: texto.trim() }),
+      });
+      const dados = await http.json();
+      if (!http.ok) throw new Error(dados?.message || "Não foi possível salvar a avaliação.");
+      await carregar();
+      setEditando(false);
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : "Não foi possível salvar.");
+    } finally {
+      setSalvando(false);
+    }
   }
 
-  if (!avaliacao) {
-    return (
-      <main className="min-h-screen bg-[#F7F4E8] flex flex-col items-center justify-center p-6">
-        <p className="text-xl font-bold text-[#171918] mb-4">
-          Avaliação não encontrada.
-        </p>
-        <Link
-          href={`/produto/${idProduto}`}
-          className="bg-[#6735E8] text-white px-6 py-3 rounded-full font-bold text-sm"
-        >
-          Voltar para o Produto
-        </Link>
-      </main>
-    );
+  async function enviarResposta(evento: React.FormEvent) {
+    evento.preventDefault();
+    if (!resposta.trim() || salvando) return;
+    setSalvando(true);
+    setErro("");
+    try {
+      const http = await fetch(`/api/products/${id}/reviews/${avaliacaoId}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conteudo: resposta.trim() }),
+      });
+      const dados = await http.json();
+      if (!http.ok) throw new Error(dados?.message || "Não foi possível enviar o comentário.");
+      setResposta("");
+      await carregar();
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : "Não foi possível enviar.");
+    } finally {
+      setSalvando(false);
+    }
   }
 
-  const handleSalvarEdicao = () => {
-    if (!textoAvaliacao.trim()) return;
-    const atualizada: Avaliacao = {
-      ...avaliacao,
-      comentario: textoAvaliacao.trim(),
-    };
-    setAvaliacao(atualizada);
-    salvarAvaliacaoNoProduto(idProduto, atualizada);
-    setEditando(false);
-  };
-
-  const handleEnviarComentario = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!novoComentario.trim()) return;
-
-    // dados do usuario logado
-    const usuarioLogadoNome =
-      localStorage.getItem("usuarioNome") || "Usuário";
-    const usuarioLogadoFoto =
-      localStorage.getItem("usuarioFoto") || "";
-
-    const novaResposta: RespostaAvaliacao = {
-      id: Date.now(),
-      usuario: usuarioLogadoNome,
-      fotoUsuario: usuarioLogadoFoto,
-      dataCriacao: new Date().toISOString(),
-      texto: novoComentario.trim(),
-    };
-
-    const atualizada: Avaliacao = {
-      ...avaliacao,
-      respostas: [...(avaliacao.respostas || []), novaResposta],
-    };
-
-    setAvaliacao(atualizada);
-    salvarAvaliacaoNoProduto(idProduto, atualizada);
-    setNovoComentario("");
-  };
-
-  const respostas = avaliacao.respostas || [];
+  if (carregando) return <main className="min-h-screen bg-[#F7F4E8] p-8">Carregando avaliação...</main>;
+  if (!avaliacao) return (
+    <main className="min-h-screen bg-[#F7F4E8] flex flex-col items-center justify-center gap-4 p-6">
+      <p role="alert" className="text-xl font-bold">{erro}</p>
+      <Link href={`/produto/${id}`} className="bg-[#6735E8] text-white px-6 py-3 rounded-full font-bold">Voltar para o produto</Link>
+    </main>
+  );
 
   return (
     <main className="min-h-screen bg-[#F7F4E8] flex flex-col justify-between">
       <div>
-        {/* parte de cima- avaliação que abriu */}
         <section className="bg-black text-[#F7F4E8] px-6 md:px-14 pt-8 pb-14">
           <div className="max-w-6xl mx-auto relative">
-            {/* botao de editar */}
-            <button
-              onClick={() => setEditando(!editando)}
-              aria-label="Editar avaliação"
-              className="absolute right-0 top-0 text-gray-300 hover:text-white transition-colors cursor-pointer"
-            >
-              <Pencil className="w-5 h-5" />
-            </button>
-
-            {/* autor e estrelas */}
+            {usuarioId === avaliacao.usuario.id && (
+              <button onClick={() => setEditando(!editando)} aria-label="Editar avaliação" className="absolute right-0 top-0 text-gray-300 hover:text-white cursor-pointer">
+                <Pencil className="w-5 h-5" />
+              </button>
+            )}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6">
               <div className="flex items-center gap-4">
-                <button
-                  onClick={() => router.back()}
-                  aria-label="Voltar para o produto"
-                  className="text-white hover:text-[#9CD62D] transition-colors cursor-pointer pr-1"
-                >
-                  <ChevronLeft className="w-7 h-7 stroke-[2.2]" />
-                </button>
-
-               
-                <div className="relative w-14 h-14 rounded-full overflow-hidden bg-gray-800 shrink-0 flex items-center justify-center border border-gray-700">
-                  {avaliacao.fotoUsuario ? (
-                    <Image
-                      src={avaliacao.fotoUsuario}
-                      alt={avaliacao.usuario}
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
-                  ) : (
-                    <User className="w-7 h-7 text-gray-400" />
-                  )}
-                </div>
-
-                {/* nome usuario e o tempo q publicaram a avaliação */}
+                <Link href={`/produto/${id}`} aria-label="Voltar para o produto" className="hover:text-[#9CD62D] cursor-pointer"><ChevronLeft className="w-7 h-7" /></Link>
+                <div className="w-14 h-14 rounded-full bg-gray-800 flex items-center justify-center border border-gray-700"><User className="w-7 h-7 text-gray-400" /></div>
                 <div className="flex items-baseline gap-2.5">
-                  <h1 className="text-xl md:text-2xl font-bold tracking-tight text-white">
-                    {avaliacao.usuario}
-                  </h1>
-                  <span className="text-xs text-gray-400">
-                    {formatarTempoRelativo(
-                      avaliacao.dataCriacao || avaliacao.tempo
-                    )}
-                  </span>
+                  <h1 className="text-xl md:text-2xl font-bold text-white">{avaliacao.usuario.nome}</h1>
+                  <span className="text-xs text-gray-400">{dataLegivel(avaliacao.createdAt)}</span>
                 </div>
               </div>
-
-              {/* estrelas */}
-              <div className="flex items-center gap-1.5 pl-11 sm:pl-0">
-                {[...Array(5)].map((_, i) => (
-                  <Star
-                    key={i}
-                    className={`w-5 h-5 ${
-                      i < avaliacao.estrelas
-                        ? "fill-[#FFE600] text-[#FFE600]"
-                        : "fill-gray-700 text-gray-700"
-                    }`}
-                  />
-                ))}
+              <div className="flex items-center gap-1.5 pl-11 sm:pl-0" aria-label={`${avaliacao.nota} de 5 estrelas`}>
+                {Array.from({ length: 5 }, (_, indice) => <Star key={indice} className={`w-5 h-5 ${indice < avaliacao.nota ? "fill-[#FFE600] text-[#FFE600]" : "fill-gray-700 text-gray-700"}`} />)}
               </div>
             </div>
-
-            {/* texto */}
             <div className="mt-5 pl-11 max-w-4xl">
               {editando ? (
                 <div className="flex flex-col gap-2">
-                  <textarea
-                    value={textoAvaliacao}
-                    onChange={(e) => setTextoAvaliacao(e.target.value)}
-                    rows={3}
-                    className="w-full bg-zinc-900 text-white rounded-xl p-3 text-base border border-zinc-700 outline-none focus:border-[#6735E8]"
-                  />
-                  <button
-                    onClick={handleSalvarEdicao}
-                    className="self-end bg-[#6735E8] text-white text-xs font-bold px-4 py-1.5 rounded-full cursor-pointer"
-                  >
-                    Salvar
-                  </button>
+                  <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} className="w-full bg-zinc-900 text-white rounded-xl p-3 border border-zinc-700" />
+                  <button onClick={salvarEdicao} disabled={salvando || !texto.trim()} className="self-end bg-[#6735E8] text-white text-xs font-bold px-4 py-1.5 rounded-full cursor-pointer disabled:opacity-50">Salvar</button>
                 </div>
-              ) : (
-                <p className="text-base md:text-lg text-gray-200 leading-relaxed">
-                  {avaliacao.comentario}
-                </p>
-              )}
+              ) : <p className="text-base md:text-lg text-gray-200 leading-relaxed">{avaliacao.comentario || "Sem comentário."}</p>}
             </div>
           </div>
         </section>
-
-        {/* respostas a avaliação */}
         <section className="max-w-6xl mx-auto px-6 md:px-14 py-8">
-          {respostas.length > 0 && (
-            <div className="pl-6 md:pl-12">
-              <div className="border-l border-gray-400 pl-6 md:pl-8 space-y-6">
-                {respostas.map((resp) => (
-                  <div key={resp.id} className="flex items-start gap-4">
-                    <div className="relative w-12 h-12 rounded-full overflow-hidden bg-white shadow-sm shrink-0 flex items-center justify-center border border-gray-200">
-                      {resp.fotoUsuario ? (
-                        <Image
-                          src={resp.fotoUsuario}
-                          alt={resp.usuario}
-                          fill
-                          unoptimized
-                          className="object-cover"
-                        />
-                      ) : (
-                        <User className="w-6 h-6 text-gray-400" />
-                      )}
-                    </div>
-
-                    <div>
-                      <div className="flex items-baseline gap-2">
-                        <h2 className="text-base md:text-lg font-bold text-[#171918]">
-                          {resp.usuario}
-                        </h2>
-                        <span className="text-xs text-gray-500">
-                          {formatarTempoRelativo(
-                            resp.dataCriacao || resp.tempo
-                          )}
-                        </span>
-                      </div>
-
-                      {resp.cargo && (
-                        <span className="block text-[11px] font-semibold text-[#6735E8] -mt-0.5 mb-1">
-                          {resp.cargo}
-                        </span>
-                      )}
-
-                      <p className="text-sm md:text-base text-gray-700 mt-1">
-                        {resp.texto}
-                      </p>
-                    </div>
+          <h2 className="text-xl font-bold mb-5">Comentários</h2>
+          {avaliacao.comentarios.length === 0 ? <p>Ainda não há comentários nesta avaliação.</p> : (
+            <div className="pl-6 md:pl-12 border-l border-gray-400 space-y-6">
+              {avaliacao.comentarios.map((item) => (
+                <div key={item.id} className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-full bg-white border border-gray-200 flex items-center justify-center shrink-0"><User className="w-6 h-6 text-gray-400" /></div>
+                  <div>
+                    <div className="flex items-baseline gap-2"><h3 className="text-base md:text-lg font-bold">{item.usuario.nome}</h3><span className="text-xs text-gray-500">{dataLegivel(item.createdAt)}</span></div>
+                    <p className="text-sm md:text-base text-gray-700 mt-1">{item.conteudo}</p>
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
           )}
         </section>
       </div>
-
-      {/* bara de adc comentario */}
       <div className="max-w-5xl w-full mx-auto px-6 pb-10 pt-4">
-        <form onSubmit={handleEnviarComentario} className="relative">
-          <input
-            type="text"
-            value={novoComentario}
-            onChange={(e) => setNovoComentario(e.target.value)}
-            placeholder="Adicionar comentário"
-            className="w-full bg-white text-[#171918] placeholder-gray-400 rounded-full py-4 pl-7 pr-14 text-sm shadow-sm outline-none border border-transparent focus:border-[#6735E8]"
-          />
-          <button
-            type="submit"
-            aria-label="Enviar comentário"
-            className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#6735E8] transition-colors cursor-pointer"
-          >
-            <Send className="w-5 h-5" />
-          </button>
-        </form>
+        {erro && <p role="alert" className="text-red-600 mb-2">{erro}</p>}
+        {usuarioId === null ? <Link href="/login" className="text-[#6735E8] font-semibold">Entre na sua conta para comentar.</Link> : (
+          <form onSubmit={enviarResposta} className="relative">
+            <input value={resposta} onChange={(e) => setResposta(e.target.value)} placeholder="Adicionar comentário" className="w-full bg-white text-[#171918] rounded-full py-4 pl-7 pr-14 text-sm shadow-sm border" />
+            <button type="submit" disabled={salvando || !resposta.trim()} aria-label="Enviar comentário" className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#6735E8] cursor-pointer disabled:opacity-50"><Send className="w-5 h-5" /></button>
+          </form>
+        )}
       </div>
     </main>
   );
@@ -268,7 +188,7 @@ function ConteudoAvaliacao() {
 
 export default function AvaliacaoDetalhePage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F7F4E8]" />}>
+    <Suspense fallback={<main className="min-h-screen bg-[#F7F4E8] p-8">Carregando avaliação...</main>}>
       <ConteudoAvaliacao />
     </Suspense>
   );

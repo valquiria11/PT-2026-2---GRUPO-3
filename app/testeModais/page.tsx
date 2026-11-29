@@ -32,7 +32,7 @@ export default function TesteModaisPage() {
         </button>
       </div>
 
-      
+
       <ModalCriarAvaliacao
         aberto={criarAberto}
         onFechar={() => setCriarAberto(false)}
