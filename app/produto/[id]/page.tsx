@@ -1,42 +1,60 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useMemo, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ChevronLeft, Star, ShoppingBag, Store, User } from "lucide-react";
-import { TODOS_PRODUTOS, Avaliacao } from "@/app/data/produtos";
+import { ChevronLeft, Star, User } from "lucide-react";
+import type { Produto as ProdutoTela } from "@/app/data/produtos";
 import RolagemHorizontal from "@/app/components/setaRolarProdutos";
-import {
-  obterAvaliacoesDoProduto,
-  formatarTempoRelativo,
-} from "@/app/utils/avaliacoesStorage";
+import { formatarTempoRelativo } from "@/app/utils/avaliacoesStorage";
+import { imagemLoja, imagensDoProduto } from "@/app/lib/products";
+import { paraAvaliacao } from "@/app/lib/avaliacoes";
+import { useProdutoDetalhe } from "@/app/hooks/useProdutoDetalhe";
+
+const formatarPreco = (preco: number) =>
+  preco.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function ConteudoProduto() {
   const params = useParams();
   const router = useRouter();
   const idProduto = Number(params.id);
 
-  const produto = TODOS_PRODUTOS.find((p) => p.id === idProduto);
+  const { produto: dados, avaliacoes, carregando } = useProdutoDetalhe(idProduto);
 
-  const fotosGaleria =
-    produto?.galeria && produto.galeria.length > 0
-      ? produto.galeria
-      : produto
-      ? [produto.imagemUrl]
-      : [];
+  // converte o produto do backend para o formato que a tela já usa
+  const produto = useMemo<ProdutoTela | null>(() => {
+    if (!dados) return null;
+    const galeria = imagensDoProduto(dados);
+    return {
+      id: dados.id,
+      nome: dados.nome,
+      preco: formatarPreco(dados.preco),
+      disponivel: dados.stock > 0,
+      quantidadeDisponivel: dados.stock,
+      categoria: dados.categoria.nome,
+      nota: avaliacoes?.media ?? 0,
+      totalReviews: avaliacoes?.totalAvaliacoes ?? 0,
+      imagemUrl: galeria[0] ?? "",
+      galeria,
+      lojaSeloUrl: imagemLoja(dados.loja.logo_url) ?? "",
+      nomeLoja: dados.loja.nome,
+      descricao: dados.descricao ?? undefined,
+    };
+  }, [dados, avaliacoes]);
 
-  const [fotoSelecionada, setFotoSelecionada] = useState<string>(
-    produto?.imagemUrl || ""
+  const listaAvaliacoes = useMemo(
+    () => (avaliacoes?.avaliacoes ?? []).map((av) => paraAvaliacao(av, dados?.loja.usuario_id)),
+    [avaliacoes, dados],
   );
 
-  const [listaAvaliacoes, setListaAvaliacoes] = useState<Avaliacao[]>([]);
+  const fotosGaleria = produto?.galeria ?? [];
 
-  useEffect(() => {
-      if (produto) {
-        setListaAvaliacoes(obterAvaliacoesDoProduto(produto.id));
-      }
-    }, [produto]);
+  const [fotoSelecionada, setFotoSelecionada] = useState<string>("");
+
+  if (carregando) {
+    return <div className="min-h-screen bg-[#F7F4E8]" />;
+  }
 
   if (!produto) {
     return (
@@ -100,29 +118,33 @@ function ConteudoProduto() {
           <div className="bg-white rounded-[35px] p-6 shadow-sm relative w-full lg:w-[540px] h-[540px] flex items-center justify-center shrink-0">
             {/* foto circulo da loja */}
             <Link
-              href="/avaliacoes"
+              href={`/lojas/${dados?.loja.id}`}
               title={`Loja: ${produto.nomeLoja}`}
               className="absolute top-6 right-6 z-20 w-16 h-16 rounded-full overflow-hidden border border-gray-100 shadow-md bg-white hover:scale-105 transition-transform"
             >
-              <Image
-                src={produto.lojaSeloUrl}
-                alt={produto.nomeLoja}
-                fill
-                unoptimized
-                className="object-cover"
-              />
+              {produto.lojaSeloUrl && (
+                <Image
+                  src={produto.lojaSeloUrl}
+                  alt={produto.nomeLoja}
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              )}
             </Link>
 
             {/* foto prod */}
             <div className="relative w-full h-full">
-              <Image
-                src={imagemAtiva}
-                alt={produto.nome}
-                fill
-                unoptimized
-                className="object-contain p-2"
-                priority
-              />
+              {imagemAtiva && (
+                <Image
+                  src={imagemAtiva}
+                  alt={produto.nome}
+                  fill
+                  unoptimized
+                  className="object-contain p-2"
+                  priority
+                />
+              )}
             </div>
           </div>
 

@@ -107,44 +107,44 @@ function LojaConteudo(){
 
   //API
   useEffect(() => {
+    const fetchLojas = async () => {
+      try {
+        const res = await api.get("/lojas");
+        setLojas(res.data);
+      } catch (error) {
+        console.error("Erro ao buscar lojas", error);
+      }
+    }
+    const fetchCategorias = async () => {
+      try {
+        const res = await api.get("/categorias");
+        setCategorias(res.data);
+      } catch (error) {
+        console.error("Erro ao buscar categorias", error);
+      }
+    }
+    const fetchAvaliacoesLoja = async () => {
+      try {
+        const res = await api.get<ResultadoAvaliacoes>(`avaliacao/loja?alvoId=${lojaId}`);
+        setAvaliacoesLojas(res.data);
+      } catch (error) {
+        console.error("Erro ao buscar avaliações da loja.", error);
+      }
+    }
+    const fetchAvaliacoesProd = async () => {
+      try {
+        const res = await api.get<ResultadoAvaliacoes>("avaliacao/produto");
+        setAvaliacoesProd(res.data);
+      } catch (error) {
+        console.error("Erro ao buscar avaliações dos produtos.", error);
+      }
+    }
+
     fetchLojas();
     fetchCategorias();
     fetchAvaliacoesLoja();
     fetchAvaliacoesProd();
-  }, []);
-
-  const fetchLojas = async () => {
-    try {
-      const res = await api.get("/lojas");
-      setLojas(res.data);
-    } catch (error) {
-      console.error("Erro ao buscar lojas", error);
-    }
-  }
-  const fetchCategorias = async () => {
-    try {
-      const res = await api.get("/categorias");
-      setCategorias(res.data);
-    } catch (error) {
-      console.error("Erro ao buscar categorias", error);
-    }
-  }
-  const fetchAvaliacoesLoja = async () => {
-    try {
-      const res = await api.get<ResultadoAvaliacoes>(`avaliacao/loja?alvoId=${lojaId}`);
-      setAvaliacoesLojas(res.data);
-    } catch (error) {
-      console.error("Erro ao buscar avaliações da loja.", error);
-    }
-  }
-  const fetchAvaliacoesProd = async () => {
-    try {
-      const res = await api.get<ResultadoAvaliacoes>("avaliacao/produto");
-      setAvaliacoesProd(res.data);
-    } catch (error) {
-      console.error("Erro ao buscar avaliações dos produtos.")
-    }
-  }
+  }, [lojaId]);
 
   useEffect(() => {
     async function login() {
@@ -309,9 +309,10 @@ function LojaConteudo(){
                 autorNome={avaliacao.usuario.nome}
                 nota={avaliacao.nota}
                 comentario={avaliacao.comentario ?? ""}
+                href={`/lojas/${lojaId}/avaliacao/${avaliacao.id}`}
               />
             </div>
-            ))};
+            ))}
 
           </div>
         ) : ( <p className="text-gray-500 text-3xl">

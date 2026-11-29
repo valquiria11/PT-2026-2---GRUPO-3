@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
+
 export interface AvaliacaoProps {
   id: number;
   autorNome: string;
   autorFotoUrl?: string | null;
   nota: number; // 1 a 5
   comentario: string;
+  href?: string; // página que o "ver mais" abre
 }
 
 export default function CartaoAvaliacao({
@@ -13,7 +16,10 @@ export default function CartaoAvaliacao({
   autorFotoUrl,
   nota,
   comentario,
+  href,
 }: AvaliacaoProps) {
+  const classeVerMais = "mt-auto self-end text-lg text-[#6A38F3] hover:underline";
+
   return (
     <div className="flex w-full max-w-[745px] gap-5 rounded-[28px] bg-white p-6 shadow-sm">
       <img
@@ -36,12 +42,15 @@ export default function CartaoAvaliacao({
 
         <p className="mt-1 text-[#252525]">{comentario}</p>
 
-        <button
-          type="button"
-          className="mt-auto self-end text-lg text-[#6A38F3] hover:underline"
-        >
-          ver mais
-        </button>
+        {href ? (
+          <Link href={href} className={classeVerMais}>
+            ver mais
+          </Link>
+        ) : (
+          <button type="button" className={classeVerMais}>
+            ver mais
+          </button>
+        )}
       </div>
     </div>
   );

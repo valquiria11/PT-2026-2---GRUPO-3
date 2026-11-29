@@ -5,20 +5,28 @@ export type Produto = {
   stock: number;
   categoria_id: number;
   createdAt: string;
+  descricao?: string | null;
   categoria: { id: number; nome: string };
-  loja: { id: number; nome: string; logo_url: string | null };
+  loja: { id: number; nome: string; logo_url: string | null; usuario_id?: number };
   imagens: { image_url: string; pedido: number }[];
 };
 
-export function imagemProduto(produto: Produto) {
-  const url = [...produto.imagens].sort((a, b) => a.pedido - b.pedido)[0]
-    ?.image_url;
-
-  if (!url) return null;
+function urlImagemProduto(url: string) {
   if (!url.startsWith("/uploads/products/")) return url;
 
   const filename = url.slice("/uploads/products/".length);
   return `/api/product-image/${encodeURIComponent(filename)}`;
+}
+
+// todas as imagens do produto, na ordem definida por "pedido"
+export function imagensDoProduto(produto: Produto) {
+  return [...produto.imagens]
+    .sort((a, b) => a.pedido - b.pedido)
+    .map((imagem) => urlImagemProduto(imagem.image_url));
+}
+
+export function imagemProduto(produto: Produto) {
+  return imagensDoProduto(produto)[0] ?? null;
 }
 
 export function imagemLoja(url: string | null | undefined) {
