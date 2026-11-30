@@ -7,7 +7,7 @@ import { useParams } from "next/navigation";
 import CartaoAvaliacao from "@/app/components/CartaoAvaliacao";
 import { ModalCriarAvaliacao } from "@/app/components/ModalAvaliacao";
 import { imagemLoja } from "@/app/lib/products";
-import type { ResultadoAvaliacoes } from "@/app/lib/avaliacoes";
+import { urlFotoPerfil, type ResultadoAvaliacoes } from "@/app/lib/avaliacoes";
 
 type Loja = {
   id: number;
@@ -185,6 +185,7 @@ function AvaliacoesLojaConteudo() {
                 key={avaliacao.id}
                 id={avaliacao.id}
                 autorNome={avaliacao.usuario.nome}
+                autorFotoUrl={urlFotoPerfil(avaliacao.usuario.profile_picture_url)}
                 nota={avaliacao.nota}
                 comentario={avaliacao.comentario ?? ""}
                 href={`/lojas/${loja.id}/avaliacao/${avaliacao.id}`}

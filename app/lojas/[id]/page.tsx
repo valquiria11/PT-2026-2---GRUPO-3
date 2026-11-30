@@ -14,6 +14,7 @@ import axios from "axios";
 import { LuPen } from "react-icons/lu";
 import { MdKeyboardArrowLeft, MdKeyboardArrowRight } from "react-icons/md";
 import ModalEditarLoja from "@/app/components/ModalEditarLoja";
+import { urlFotoPerfil } from "@/app/lib/avaliacoes";
 
 type Lojas = {
     id: number;
@@ -54,6 +55,7 @@ type Avaliacoes = {
     id: number;
     nome: string;
     username: string;
+    profile_picture_url?: string | null;
   };
 }
 
@@ -357,6 +359,7 @@ function LojaConteudo(){
               <CartaoAvaliacao
                 id={avaliacao.id}
                 autorNome={avaliacao.usuario.nome}
+                autorFotoUrl={urlFotoPerfil(avaliacao.usuario.profile_picture_url)}
                 nota={avaliacao.nota}
                 comentario={avaliacao.comentario ?? ""}
                 href={`/lojas/${lojaId}/avaliacao/${avaliacao.id}`}

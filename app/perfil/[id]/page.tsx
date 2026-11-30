@@ -4,11 +4,12 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import Perfil from "../../components/perfil";
 import { imagemLoja, imagemProduto, type Produto } from "../../lib/products";
+import { urlFotoPerfil } from "../../lib/avaliacoes";
 
 const BACKEND = process.env.BACKEND_URL ?? "http://localhost:3001";
 
 type LojaDoPerfil = { id: number; nome: string; categoria?: { nome: string }; logo_url?: string | null };
-type AvaliacaoDoPerfil = { id: number; usuario?: { nome: string }; nota: number; comentario?: string | null };
+type AvaliacaoDoPerfil = { id: number; usuario?: { nome: string; profile_picture_url?: string | null }; nota: number; comentario?: string | null };
 
 type Params = Promise<{ id: string }>;
 
@@ -106,6 +107,7 @@ async function PerfilPublicoCarregado({
   ].map((avaliacao: AvaliacaoDoPerfil) => ({
     id: avaliacao.id,
     autorNome: avaliacao.usuario?.nome || "Usuário",
+    autorFotoUrl: urlFotoPerfil(avaliacao.usuario?.profile_picture_url),
     nota: avaliacao.nota,
     comentario: avaliacao.comentario || "",
   }));

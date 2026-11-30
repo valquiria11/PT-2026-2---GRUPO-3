@@ -1,7 +1,22 @@
 import type { Avaliacao } from "@/app/data/produtos";
 
 // formato que o backend devolve em GET /avaliacao/:tipo?alvoId=...
-export type UsuarioResumo = { id: number; nome: string; username?: string };
+export type UsuarioResumo = {
+  id: number;
+  nome: string;
+  username?: string;
+  profile_picture_url?: string | null;
+};
+
+export function urlFotoPerfil(url?: string | null): string | undefined {
+  if (!url) return undefined;
+  const prefixo = "/uploads/profiles/";
+  if (url.startsWith(prefixo)) {
+    const arquivo = url.slice(prefixo.length);
+    return arquivo ? `/api/profile-image/${encodeURIComponent(arquivo)}` : undefined;
+  }
+  return url;
+}
 
 export type ComentarioApi = {
   id: number;
@@ -35,7 +50,7 @@ export function paraAvaliacao(av: AvaliacaoApi, donoLojaId?: number): Avaliacao 
   return {
     id: av.id,
     usuario: av.usuario.nome,
-    fotoUsuario: "",
+    fotoUsuario: urlFotoPerfil(av.usuario.profile_picture_url) ?? "",
     dataCriacao: av.createdAt,
     comentario: av.comentario ?? "",
     estrelas: av.nota,
@@ -43,7 +58,7 @@ export function paraAvaliacao(av: AvaliacaoApi, donoLojaId?: number): Avaliacao 
       id: c.id,
       usuarioId: c.usuario_id,
       usuario: c.usuario.nome,
-      fotoUsuario: "",
+      fotoUsuario: urlFotoPerfil(c.usuario.profile_picture_url) ?? "",
       dataCriacao: c.createdAt,
       cargo: donoLojaId !== undefined && c.usuario_id === donoLojaId ? "Dono da loja" : undefined,
       texto: c.conteudo ?? "",
