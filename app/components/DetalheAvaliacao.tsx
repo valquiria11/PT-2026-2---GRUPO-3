@@ -100,7 +100,6 @@ function ConteudoAvaliacao({ tipo }: { tipo: TipoAvaliacao }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        usuario_id: usuarioLogado.id,
         ...(tipo === "produto"
           ? { avaliacao_prod_id: avaliacao.id }
           : { avaliacao_loja_id: avaliacao.id }),

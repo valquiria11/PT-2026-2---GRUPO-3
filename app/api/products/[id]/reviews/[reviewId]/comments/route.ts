@@ -18,13 +18,8 @@ export async function POST(
     return NextResponse.json({ message: "Digite um comentário." }, { status: 400 });
   }
   try {
-    const [sessao, lista] = await Promise.all([
-      fetch(`${backend}/me`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }),
-      fetch(`${backend}/avaliacao/produto?alvoId=${id}`, { cache: "no-store" }),
-    ]);
-    if (!sessao.ok) return NextResponse.json({ message: "Sessão inválida." }, { status: 401 });
+    const lista = await fetch(`${backend}/avaliacao/produto?alvoId=${id}`, { cache: "no-store" });
     if (!lista.ok) return NextResponse.json({ message: "Não foi possível conferir a avaliação." }, { status: lista.status });
-    const usuario = await sessao.json();
     const dados = await lista.json();
     if (!dados.avaliacoes?.some((item: { id: number }) => item.id === Number(reviewId))) {
       return NextResponse.json({ message: "Avaliação não encontrada." }, { status: 404 });
@@ -32,7 +27,7 @@ export async function POST(
     const resposta = await fetch(`${backend}/comentarios`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ usuario_id: usuario.sub, avaliacao_prod_id: Number(reviewId), conteudo: body.conteudo.trim() }),
+      body: JSON.stringify({ avaliacao_prod_id: Number(reviewId), conteudo: body.conteudo.trim() }),
       cache: "no-store",
     });
     const resultado = await resposta.json().catch(() => null);
