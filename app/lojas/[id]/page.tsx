@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import CartaoProduto from "@/app/components/CartaoProduto";
 import CartaoAvaliacao from "@/app/components/CartaoAvaliacao";
 import ModalCriarProduto from "@/app/components/ModalCriarProduto";
@@ -120,6 +120,7 @@ export default function LojaPage() {
 
 function LojaConteudo(){
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const lojaId = Number(params.id);
   const [usuarioLogado, setUsuarioLogado] = useState<Usuario | null>(null);
 
@@ -476,6 +477,7 @@ function LojaConteudo(){
           }}
         onLojaExcluida={() => {
           setModalEditarAberto(false);
+          router.replace("/lojas");
         }}
         />
       )}
