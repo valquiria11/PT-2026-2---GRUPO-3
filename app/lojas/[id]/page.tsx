@@ -452,10 +452,7 @@ function LojaConteudo(){
           lojaId={loja.id}
           categoriaLojaId={loja.categoria_id}
           onClose={() => setCriandoProduto(false)}
-          onCreated={() => {
-            recarregar();
-            setCriandoProduto(false);
-          }}
+          onCreated={recarregar}
         />
       )}
       {donoDaLoja && produtoEmEdicao && (
