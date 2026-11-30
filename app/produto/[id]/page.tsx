@@ -7,6 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ChevronLeft, Star, User } from "lucide-react";
 import { imagemLoja, type Produto } from "@/app/lib/products";
 import RolagemHorizontal from "@/app/components/setaRolarProdutos";
+import { ModalCriarAvaliacao } from "@/app/components/ModalAvaliacao";
 
 type AvaliacaoProduto = {
   id: number;
@@ -25,6 +26,21 @@ function imagemDaGaleria(url: string) {
   return `/api/product-image/${encodeURIComponent(arquivo)}`;
 }
 
+async function buscarAvaliacoesProduto(idProduto: number, signal?: AbortSignal) {
+  const resposta = await fetch(`/api/products/${idProduto}/reviews`, { signal });
+  const dados: unknown = await resposta.json().catch(() => null);
+  if (!resposta.ok) {
+    const mensagem = dados && typeof dados === "object" && "message" in dados
+      ? String(dados.message)
+      : "Não foi possível carregar as avaliações.";
+    throw new Error(mensagem);
+  }
+  if (!dados || typeof dados !== "object" || !("avaliacoes" in dados) || !Array.isArray(dados.avaliacoes)) {
+    throw new Error("Resposta inválida das avaliações.");
+  }
+  return (dados as ResultadoAvaliacoes).avaliacoes;
+}
+
 function ConteudoProduto() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -38,6 +54,18 @@ function ConteudoProduto() {
     itens: AvaliacaoProduto[];
     erro: string;
   } | null>(null);
+  const [usuarioLogado, setUsuarioLogado] = useState(false);
+  const [modalAvaliarAberto, setModalAvaliarAberto] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/session", { signal: controller.signal })
+      .then((resposta) => {
+        if (!controller.signal.aborted) setUsuarioLogado(resposta.ok);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -76,24 +104,11 @@ function ConteudoProduto() {
   useEffect(() => {
     if (!Number.isSafeInteger(idProduto) || idProduto <= 0) return;
     const controller = new AbortController();
-
     async function carregarAvaliacoes() {
       try {
-        const resposta = await fetch(`/api/products/${idProduto}/reviews`, {
-          signal: controller.signal,
-        });
-        const dados: unknown = await resposta.json().catch(() => null);
-        if (!resposta.ok) {
-          const mensagem = dados && typeof dados === "object" && "message" in dados
-            ? String(dados.message)
-            : "Não foi possível carregar as avaliações.";
-          throw new Error(mensagem);
-        }
-        if (!dados || typeof dados !== "object" || !("avaliacoes" in dados) || !Array.isArray(dados.avaliacoes)) {
-          throw new Error("Resposta inválida das avaliações.");
-        }
+        const itens = await buscarAvaliacoesProduto(idProduto, controller.signal);
         if (!controller.signal.aborted) {
-          setAvaliacoes({ produtoId: idProduto, itens: (dados as ResultadoAvaliacoes).avaliacoes, erro: "" });
+          setAvaliacoes({ produtoId: idProduto, itens, erro: "" });
         }
       } catch (falha) {
         if (!controller.signal.aborted) {
@@ -105,10 +120,23 @@ function ConteudoProduto() {
         }
       }
     }
-
     void carregarAvaliacoes();
     return () => controller.abort();
   }, [idProduto]);
+
+  async function publicarAvaliacao({ estrelas, comentario }: { estrelas: number; comentario: string }) {
+    const resposta = await fetch("/api/avaliacao/produto", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ alvoId: idProduto, nota: estrelas, texto: comentario }),
+    });
+    if (!resposta.ok) {
+      const dados = await resposta.json().catch(() => null);
+      throw new Error(dados?.message ?? "Não foi possível publicar a avaliação.");
+    }
+    const itens = await buscarAvaliacoesProduto(idProduto);
+    setAvaliacoes({ produtoId: idProduto, itens, erro: "" });
+  }
 
   const idValido = Number.isSafeInteger(idProduto) && idProduto > 0;
 
@@ -260,9 +288,22 @@ function ConteudoProduto() {
 
         {/* Avaliações cadastradas para este produto */}
         <section className="mt-16 pt-4">
-          <h2 className="text-2xl md:text-3xl font-bold text-[#171918] mb-6">
-            Avaliações
-          </h2>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-2xl md:text-3xl font-bold text-[#171918]">Avaliações</h2>
+            {usuarioLogado ? (
+              <button
+                type="button"
+                onClick={() => setModalAvaliarAberto(true)}
+                className="cursor-pointer rounded-full bg-[#6735E8] px-6 py-2 font-semibold text-white hover:bg-[#5626D4]"
+              >
+                Avaliar produto
+              </button>
+            ) : (
+              <Link href="/login" className="font-semibold text-[#6735E8] hover:underline">
+                Entre para avaliar
+              </Link>
+            )}
+          </div>
 
           {!avaliacoesAtuais ? (
             <p>Carregando avaliações...</p>
@@ -313,6 +354,12 @@ function ConteudoProduto() {
           )}
         </section>
       </div>
+      <ModalCriarAvaliacao
+        aberto={modalAvaliarAberto}
+        onFechar={() => setModalAvaliarAberto(false)}
+        nomeLoja={produto.nome}
+        onAvaliar={publicarAvaliacao}
+      />
     </main>
   );
 }

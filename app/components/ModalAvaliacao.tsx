@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { X, Star } from "lucide-react";
 import { League_Spartan } from "next/font/google";
 
@@ -16,7 +16,7 @@ interface BaseModalProps {
 }
 
 export interface ModalCriarAvaliacaoProps extends BaseModalProps {
-  onAvaliar: (dados: { estrelas: number; comentario: string }) => void;
+  onAvaliar: (dados: { estrelas: number; comentario: string }) => Promise<void> | void;
 }
 
 export interface ModalEditarAvaliacaoProps extends BaseModalProps {
@@ -32,7 +32,7 @@ interface ConteudoModalProps {
   estrelasIniciais?: number;
   comentarioInicial?: string;
   onFechar: () => void;
-  onConfirmar: (dados: { estrelas: number; comentario: string }) => void;
+  onConfirmar: (dados: { estrelas: number; comentario: string }) => Promise<void> | void;
   onDeletar?: () => void;
 }
 
@@ -48,17 +48,22 @@ function ConteudoModalAvaliacao({
   const [estrelas, setEstrelas] = useState<number>(estrelasIniciais);
   const [hoverEstrela, setHoverEstrela] = useState<number>(0);
   const [comentario, setComentario] = useState<string>(comentarioInicial);
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState("");
 
-  useEffect(() => {
-    setEstrelas(estrelasIniciais);
-    setComentario(comentarioInicial);
-  }, [estrelasIniciais, comentarioInicial]);
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (estrelas === 0) return;
-    onConfirmar({ estrelas, comentario: comentario.trim() });
-    onFechar();
+    if (estrelas === 0 || salvando) return;
+    setSalvando(true);
+    setErro("");
+    try {
+      await onConfirmar({ estrelas, comentario: comentario.trim() });
+      onFechar();
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : "Não foi possível salvar a avaliação.");
+    } finally {
+      setSalvando(false);
+    }
   };
 
   return (
@@ -117,19 +122,21 @@ function ConteudoModalAvaliacao({
           <textarea
             value={comentario}
             onChange={(e) => setComentario(e.target.value)}
-            placeholder="Avaliação da loja"
+            placeholder="Escreva sua avaliação"
             rows={8}
             className="w-full mt-5 bg-white text-[#171918] placeholder-gray-400 rounded-[20px] p-5 text-sm resize-none outline-none border border-transparent focus:border-[#6735E8]"
           />
+
+          {erro && <p role="alert" className="mt-3 text-sm text-[#C4002B]">{erro}</p>}
 
           {/* botoes de baixo */}
           {modo === "criar" ? (
             <button
               type="submit"
-              disabled={estrelas === 0}
+              disabled={estrelas === 0 || salvando}
               className="mt-7 w-full max-w-[360px] bg-[#6735E8] hover:bg-[#5626D4] disabled:opacity-50 text-white font-medium text-sm py-2.5 rounded-full shadow-md transition-colors cursor-pointer"
             >
-              Avaliar
+              {salvando ? "Enviando..." : "Avaliar"}
             </button>
           ) : (
             <div className="mt-7 w-full flex flex-col items-center gap-4">
@@ -146,7 +153,7 @@ function ConteudoModalAvaliacao({
 
               <button
                 type="submit"
-                disabled={estrelas === 0}
+                disabled={estrelas === 0 || salvando}
                 className="w-full max-w-[360px] bg-[#6735E8] hover:bg-[#5626D4] disabled:opacity-50 text-white font-medium text-sm py-2.5 rounded-full shadow-md transition-colors cursor-pointer"
               >
                 Salvar

@@ -84,8 +84,7 @@ function AvaliacoesLojaConteudo() {
     });
     if (!resposta.ok) {
       const dados = await resposta.json().catch(() => null);
-      setErro(dados?.message ?? "Não foi possível publicar a avaliação.");
-      return;
+      throw new Error(dados?.message ?? "Não foi possível publicar a avaliação.");
     }
     await recarregarAvaliacoes();
   }
