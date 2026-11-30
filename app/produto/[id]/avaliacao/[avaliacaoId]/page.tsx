@@ -2,22 +2,24 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { ChevronLeft, Pencil, Send, Star, User } from "lucide-react";
 import { ModalEditarAvaliacao } from "@/app/components/ModalAvaliacao";
+import { urlFotoPerfil } from "@/app/lib/avaliacoes";
 
 type Comentario = {
   id: number;
   conteudo: string | null;
   createdAt: string;
-  usuario: { id: number; nome: string };
+  usuario: { id: number; nome: string; profile_picture_url?: string | null };
 };
 type Avaliacao = {
   id: number;
   nota: number;
   comentario: string | null;
   createdAt: string;
-  usuario: { id: number; nome: string };
+  usuario: { id: number; nome: string; profile_picture_url?: string | null };
   comentarios: Comentario[];
 };
 
@@ -158,7 +160,13 @@ function ConteudoAvaliacao() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6">
               <div className="flex items-center gap-4">
                 <Link href={`/produto/${id}`} aria-label="Voltar para o produto" className="hover:text-[#9CD62D] cursor-pointer"><ChevronLeft className="w-7 h-7" /></Link>
-                <div className="w-14 h-14 rounded-full bg-gray-800 flex items-center justify-center border border-gray-700"><User className="w-7 h-7 text-gray-400" /></div>
+                <div className="relative w-14 h-14 rounded-full bg-gray-800 overflow-hidden flex items-center justify-center border border-gray-700">
+                  {urlFotoPerfil(avaliacao.usuario.profile_picture_url) ? (
+                    <Image src={urlFotoPerfil(avaliacao.usuario.profile_picture_url)!} alt={`Foto de ${avaliacao.usuario.nome}`} fill unoptimized className="object-cover" />
+                  ) : (
+                    <User className="w-7 h-7 text-gray-400" />
+                  )}
+                </div>
                 <div className="flex items-baseline gap-2.5">
                   <h1 className="text-xl md:text-2xl font-bold text-white">{avaliacao.usuario.nome}</h1>
                   <span className="text-xs text-gray-400">{dataLegivel(avaliacao.createdAt)}</span>
@@ -179,7 +187,13 @@ function ConteudoAvaliacao() {
             <div className="pl-6 md:pl-12 border-l border-gray-400 space-y-6">
               {avaliacao.comentarios.map((item) => (
                 <div key={item.id} className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-full bg-white border border-gray-200 flex items-center justify-center shrink-0"><User className="w-6 h-6 text-gray-400" /></div>
+                  <div className="relative w-12 h-12 rounded-full bg-white overflow-hidden border border-gray-200 flex items-center justify-center shrink-0">
+                    {urlFotoPerfil(item.usuario.profile_picture_url) ? (
+                      <Image src={urlFotoPerfil(item.usuario.profile_picture_url)!} alt={`Foto de ${item.usuario.nome}`} fill unoptimized className="object-cover" />
+                    ) : (
+                      <User className="w-6 h-6 text-gray-400" />
+                    )}
+                  </div>
                   <div>
                     <div className="flex items-baseline gap-2"><h3 className="text-base md:text-lg font-bold">{item.usuario.nome}</h3><span className="text-xs text-gray-500">{dataLegivel(item.createdAt)}</span></div>
                     <p className="text-sm md:text-base text-gray-700 mt-1">{item.conteudo}</p>

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ChevronLeft, Star, User } from "lucide-react";
 import { imagemLoja, type Produto } from "@/app/lib/products";
+import { urlFotoPerfil } from "@/app/lib/avaliacoes";
 import RolagemHorizontal from "@/app/components/setaRolarProdutos";
 import { ModalCriarAvaliacao } from "@/app/components/ModalAvaliacao";
 
@@ -13,7 +14,7 @@ type AvaliacaoProduto = {
   id: number;
   nota: number;
   comentario: string | null;
-  usuario: { id: number; nome: string; username: string };
+  usuario: { id: number; nome: string; username: string; profile_picture_url?: string | null };
 };
 
 type ResultadoAvaliacoes = { avaliacoes: AvaliacaoProduto[] };
@@ -322,7 +323,17 @@ function ConteudoProduto() {
                 {/* Lado Esquerdo: Foto + Nome e Comentário */}
                 <div className="flex items-start gap-5">
                   <div className="relative w-24 h-24 rounded-2xl overflow-hidden bg-gray-100 shrink-0 flex items-center justify-center">
-                    <User className="w-10 h-10 text-gray-400" />
+                    {urlFotoPerfil(av.usuario.profile_picture_url) ? (
+                      <Image
+                        src={urlFotoPerfil(av.usuario.profile_picture_url)!}
+                        alt={`Foto de ${av.usuario.nome}`}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                    ) : (
+                      <User className="w-10 h-10 text-gray-400" />
+                    )}
                   </div>
 
                   <div className="pt-1">
