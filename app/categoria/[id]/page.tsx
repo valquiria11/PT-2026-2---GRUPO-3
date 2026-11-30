@@ -48,18 +48,19 @@ function formatPreco(preco: number) {
 }
 
 export default function CategoriaPage() {
-
     return (
     <Suspense fallback={<p>Carregando categoria...</p>}>
-      <ConteudoCategoria />
+      <CategoriaComParametros />
     </Suspense>
   );
 }
 
-function ConteudoCategoria() {
-  
+function CategoriaComParametros() {
   const params = useParams<{ id: string }>();
-  const categoriaId = Number(params.id);
+  return <ConteudoCategoria key={params.id} categoriaId={Number(params.id)} />;
+}
+
+function ConteudoCategoria({ categoriaId }: { categoriaId: number }) {
 
   // Dados do backend
   const [categorias, setCategorias] = useState<Categoria[]>([]);
@@ -120,14 +121,6 @@ function ConteudoCategoria() {
       ativo = false;
     };
   }, []);
-
-  // Reiniciar os filtros ao mudar de categoria principal
-  useEffect(() => {
-    setCategoriaFilhaAtiva(null);
-    setPagina(1);
-    setBusca("");
-    setOrdem("default");
-  }, [categoriaId]);
 
   // Categoria principal atual
   const categoriaPrincipal = categorias.find(

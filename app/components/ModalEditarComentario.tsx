@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 
 interface ModalEditarComentarioProps {
@@ -16,16 +16,24 @@ export default function ModalEditarComentario({
   onFechar,
   onSalvar,
 }: ModalEditarComentarioProps) {
+  if (!aberto) return null;
+  return (
+    <ConteudoEditarComentario
+      key={comentarioInicial}
+      comentarioInicial={comentarioInicial}
+      onFechar={onFechar}
+      onSalvar={onSalvar}
+    />
+  );
+}
+
+function ConteudoEditarComentario({
+  comentarioInicial,
+  onFechar,
+  onSalvar,
+}: Omit<ModalEditarComentarioProps, "aberto">) {
   const [texto, setTexto] = useState(comentarioInicial);
   const [salvando, setSalvando] = useState(false);
-
-  useEffect(() => {
-    if (aberto) {
-      setTexto(comentarioInicial);
-    }
-  }, [aberto, comentarioInicial]);
-
-  if (!aberto) return null;
 
   const handleSalvar = async () => {
     if (!texto.trim() || salvando) return;

@@ -57,10 +57,6 @@ export default function Lojas() {
 
     //API
     useEffect(() => {
-        fetchLojas();
-        fetchCategorias();
-    }, []);
-
     const fetchLojas = async () => {
         try {
             const res = await axios.get<Lojas[]>("/api/lojas");
@@ -79,6 +75,10 @@ export default function Lojas() {
             console.error("Erro ao buscar categorias:", error);
         }
     };
+
+        void fetchLojas();
+        void fetchCategorias();
+    }, []);
 
     //Filtro
     const [categoriaFiltro, setCategoriaFiltro] = useState<number[]>([]);

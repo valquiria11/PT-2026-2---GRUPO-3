@@ -2,9 +2,12 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Perfil from "../components/perfil";
-import { imagemLoja, imagemProduto } from "../lib/products";
+import { imagemLoja, imagemProduto, type Produto } from "../lib/products";
 
 const BACKEND = process.env.BACKEND_URL ?? "http://localhost:3001";
+
+type LojaDoPerfil = { id: number; nome: string; categoria?: { nome: string }; logo_url?: string | null };
+type AvaliacaoDoPerfil = { id: number; usuario?: { nome: string }; nota: number; comentario?: string | null };
 
 export default function PerfilPage() {
   return (
@@ -47,14 +50,14 @@ async function PerfilCarregado() {
   const [lojasAPI, produtosAPI, avaliacoesLojas, avaliacoesProdutos] =
     await Promise.all(respostas.map((r) => r.json()));
 
-  const lojas = lojasAPI.map((loja: any) => ({
+  const lojas = lojasAPI.map((loja: LojaDoPerfil) => ({
     id: loja.id,
     nome: loja.nome,
     categoria: loja.categoria?.nome || "Sem categoria",
     logoUrl: imagemLoja(loja.logo_url),
   }));
 
-  const produtos = produtosAPI.map((produto: any) => ({
+  const produtos = produtosAPI.map((produto: Produto) => ({
     id: produto.id,
     nome: produto.nome,
     preco: Number(produto.preco).toLocaleString("pt-BR", {
@@ -70,7 +73,7 @@ async function PerfilCarregado() {
   const avaliacoes = [
     ...avaliacoesLojas,
     ...avaliacoesProdutos,
-  ].map((avaliacao: any) => ({
+  ].map((avaliacao: AvaliacaoDoPerfil) => ({
     id: avaliacao.id,
     autorNome: avaliacao.usuario?.nome || "Usuário",
     nota: avaliacao.nota,
