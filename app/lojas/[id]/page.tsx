@@ -10,7 +10,6 @@ import ModalCriarProduto from "@/app/components/ModalCriarProduto";
 import ModalEditarProduto from "@/app/components/ModalEditarProduto";
 import { useProducts } from "@/app/hooks/useProducts";
 import { imagemLoja, imagemProduto, type Produto } from "@/app/lib/products";
-import api from "@/app/services/api";
 import axios from "axios";
 import { LuPen } from "react-icons/lu";
 import { MdKeyboardArrowLeft, MdKeyboardArrowRight } from "react-icons/md";
@@ -142,7 +141,7 @@ function LojaConteudo(){
 
     async function carregarLojas() {
       try {
-        const res = await api.get<Lojas[]>("/lojas");
+        const res = await axios.get<Lojas[]>("/api/lojas");
         if (ativo) setLojas(res.data);
       } catch (error) {
         console.error("Erro ao buscar lojas", error);
@@ -151,7 +150,7 @@ function LojaConteudo(){
 
     async function carregarCategorias() {
       try {
-        const res = await api.get<Categorias[]>("/categorias");
+        const res = await axios.get<Categorias[]>("/api/categorias");
         if (ativo) setCategorias(res.data);
       } catch (error) {
         console.error("Erro ao buscar categorias", error);
@@ -160,7 +159,7 @@ function LojaConteudo(){
 
     async function carregarAvaliacoesLoja() {
       try {
-        const res = await api.get<ResultadoAvaliacoes>(`avaliacao/loja?alvoId=${lojaId}`);
+        const res = await axios.get<ResultadoAvaliacoes>(`/api/avaliacao/loja?alvoId=${lojaId}`);
         if (ativo) setAvaliacoesLojas(res.data);
       } catch (error) {
         console.error("Erro ao buscar avaliações da loja.", error);
@@ -169,7 +168,7 @@ function LojaConteudo(){
 
     async function carregarAvaliacoesProd() {
       try {
-        const res = await api.get<ResultadoAvaliacoes>("avaliacao/produto");
+        const res = await axios.get<ResultadoAvaliacoes>("/api/avaliacao/produto");
         if (ativo) setAvaliacoesProd(res.data);
       } catch (error) {
         console.error("Erro ao buscar avaliações dos produtos.", error);
