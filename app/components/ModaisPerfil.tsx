@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 
 interface Usuario {
   id: number;
@@ -46,6 +47,10 @@ export default function ModaisPerfil({
   const [senhaAtual, setSenhaAtual] = useState("");
   const [novaSenha, setNovaSenha] = useState("");
   const [confirmarSenha, setConfirmarSenha] = useState("");
+
+  const [mostrarSenhaAtual, setMostrarSenhaAtual] = useState(false);
+  const [mostrarNovaSenha, setMostrarNovaSenha] = useState(false);
+  const [mostrarConfirmarSenha, setMostrarConfirmarSenha] = useState(false);
 
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState("");
@@ -405,32 +410,62 @@ export default function ModaisPerfil({
             </div>
 
             <form onSubmit={salvarSenha} className="space-y-4">
-              <input
-                className={campo}
-                type="password"
-                placeholder="Senha Antiga"
-                value={senhaAtual}
-                onChange={(e) => setSenhaAtual(e.target.value)}
-                autoComplete="current-password"
-              />
+              <div className="relative">
+                <input
+                  className={`${campo} pr-14`}
+                  type={mostrarSenhaAtual ? "text" : "password"}
+                  placeholder="Senha Antiga"
+                  value={senhaAtual}
+                  onChange={(e) => setSenhaAtual(e.target.value)}
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setMostrarSenhaAtual(!mostrarSenhaAtual)}
+                  aria-label={mostrarSenhaAtual ? "Ocultar senha" : "Mostrar senha"}
+                  className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 cursor-pointer"
+                >
+                  {mostrarSenhaAtual ? <EyeOff size={22} /> : <Eye size={22} />}
+                </button>
+              </div>
 
-              <input
-                className={campo}
-                type="password"
-                placeholder="Nova Senha"
-                value={novaSenha}
-                onChange={(e) => setNovaSenha(e.target.value)}
-                autoComplete="new-password"
-              />
+              <div className="relative">
+                <input
+                  className={`${campo} pr-14`}
+                  type={mostrarNovaSenha ? "text" : "password"}
+                  placeholder="Nova Senha"
+                  value={novaSenha}
+                  onChange={(e) => setNovaSenha(e.target.value)}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setMostrarNovaSenha(!mostrarNovaSenha)}
+                  aria-label={mostrarNovaSenha ? "Ocultar senha" : "Mostrar senha"}
+                  className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 cursor-pointer"
+                >
+                  {mostrarNovaSenha ? <EyeOff size={22} /> : <Eye size={22} />}
+                </button>
+              </div>
 
-              <input
-                className={campo}
-                type="password"
-                placeholder="Confirmar Senha"
-                value={confirmarSenha}
-                onChange={(e) => setConfirmarSenha(e.target.value)}
-                autoComplete="new-password"
-              />
+              <div className="relative">
+                <input
+                  className={`${campo} pr-14`}
+                  type={mostrarConfirmarSenha ? "text" : "password"}
+                  placeholder="Confirmar Senha"
+                  value={confirmarSenha}
+                  onChange={(e) => setConfirmarSenha(e.target.value)}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setMostrarConfirmarSenha(!mostrarConfirmarSenha)}
+                  aria-label={mostrarConfirmarSenha ? "Ocultar senha" : "Mostrar senha"}
+                  className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 cursor-pointer"
+                >
+                  {mostrarConfirmarSenha ? <EyeOff size={22} /> : <Eye size={22} />}
+                </button>
+              </div>
 
               <div className="pt-16">
                 <button
