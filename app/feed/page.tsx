@@ -5,6 +5,7 @@ import { useState } from "react";
 import CartaoProduto from "../components/CartaoProduto";
 import { useProducts } from "../hooks/useProducts";
 import { useLojas } from "../hooks/useLojas";
+import { useCategorias } from "../hooks/useCategorias";
 import { imagemLoja, imagemProduto, type Produto } from "../lib/products";
 import Link from "next/link";
 import { Vegetables } from "@healthicons/react"
@@ -20,14 +21,14 @@ import DollIcon from "./../../public/categorias/DollIcon"
 
 
 const CATEGORIAS = [
-  { id: 1, nome: "Eletrônicos", icone: <CIcon icon={cilLaptop}/>},
-    { id: 2, nome: "Farmácia", icone: <HugeiconsIcon icon={Medicine02Icon}/> },
-    { id: 3, nome: "Beleza", icone: <Icon icon="streamline-ultimate:make-up-lipstick"/>},
-    { id: 4, nome: "Moda", icone: <PiDress/> },
-    { id: 5, nome: "Mercado", icone: <Vegetables/> },
-    { id: 6, nome: "Jogos", icone: <LuGamepad2/> },
-    { id: 7, nome: "Brinquedos", icone: <DollIcon/> },
-    { id: 8, nome: "Casa", icone: <CIcon icon={cilHome}/>  },
+  { nome: "Eletrônicos", icone: <CIcon icon={cilLaptop}/>},
+  { nome: "Farmácia", icone: <HugeiconsIcon icon={Medicine02Icon}/> },
+  { nome: "Beleza", icone: <Icon icon="streamline-ultimate:make-up-lipstick"/>},
+  { nome: "Moda", icone: <PiDress/> },
+  { nome: "Mercado", icone: <Vegetables/> },
+  { nome: "Jogos", icone: <LuGamepad2/> },
+  { nome: "Brinquedos", icone: <DollIcon/> },
+  { nome: "Casa", icone: <CIcon icon={cilHome}/>  },
 ];
 
 
@@ -65,6 +66,7 @@ export default function FeedPage() {
     erro: erroCatalogo,
   } = useProducts("");
   const { lojas, carregando: carregandoLojas, erro: erroLojas } = useLojas();
+  const { idDaCategoria } = useCategorias();
 
   return (
     <main className="min-h-screen bg-[#F7F4E8] overflow-x-hidden">
@@ -130,10 +132,12 @@ export default function FeedPage() {
           </div>
 
           <div className="grid grid-cols-4 lg:grid-cols-8 gap-3">
-            {CATEGORIAS.map((cat) => (
+            {CATEGORIAS.map((cat) => {
+              const id = idDaCategoria(cat.nome);
+              return id ? (
               <Link
-                key={cat.id}
-                href={`/categoria/${cat.id}`}
+                key={cat.nome}
+                href={`/categoria/${id}`}
                 className="group bg-white rounded-3xl p-3 h-[112px] flex flex-col items-center justify-center shadow-sm cursor-pointer hover:scale-105 transition-transform"
               >
                 <span className="text-3xl text-[#6A38F3] group-hover:opacity-60 flex items-center justify-center [&_svg]:w-10 [&_svg]:h-10 mb-1.5">
@@ -143,7 +147,8 @@ export default function FeedPage() {
                   {cat.nome}
                 </span>
               </Link>
-            ))}
+              ) : null;
+            })}
           </div>
         </section>
 
@@ -153,9 +158,7 @@ export default function FeedPage() {
             (produto) => normalizar(produto.categoria.nome) === normalizar(categoria),
           );
 
-          const categoriaInfo = CATEGORIAS.find(
-            (cat) => normalizar(cat.nome) === normalizar(categoria),
-          );
+          const categoriaId = idDaCategoria(categoria);
 
           return (
             <section
@@ -168,12 +171,14 @@ export default function FeedPage() {
                 <h2 className="text-2xl font-bold text-[#171918]">
                   Produtos <span className="text-xs text-[#6735E8] font-normal">em {categoria}</span>
                 </h2>
-                <Link
-                  href={categoriaInfo ? `/categoria/${categoriaInfo.id}` : "/lojas"}
-                  className="text-xs text-[#6735E8] font-bold hover:underline"
-                >
-                  ver mais
-                </Link>
+                {categoriaId && (
+                  <Link
+                    href={`/categoria/${categoriaId}`}
+                    className="text-xs text-[#6735E8] font-bold hover:underline"
+                  >
+                    ver mais
+                  </Link>
+                )}
               </div>
 
               {carregandoCatalogo && <p role="status">Carregando produtos...</p>}
@@ -194,12 +199,12 @@ export default function FeedPage() {
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-3xl font-bold text-[#171918]">Lojas</h2>
             <div className="flex items-center gap-6">
-              <div className="bg-white rounded-full px-5 py-2 flex items-center gap-4 shadow-sm text-sm text-gray-400 border border-gray-100 cursor-pointer">
+              <Link href="/lojas" aria-label="Filtrar lojas" className="bg-white rounded-full px-5 py-2 flex items-center gap-4 shadow-sm text-sm text-gray-400 border border-gray-100 cursor-pointer">
                 <span>filtros</span>
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                   <path d="m6 9 6 6 6-6" />
                 </svg>
-              </div>
+              </Link>
               <Link
                 href="/lojas"
                 className="text-xs text-[#6735E8] font-bold hover:underline"

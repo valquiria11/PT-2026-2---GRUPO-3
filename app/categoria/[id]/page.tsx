@@ -320,7 +320,7 @@ function ConteudoCategoria() {
       </section>
 
       {/* Área de produtos */}
-      <section className="mx-auto w-full max-w-[1212px] px-6 pb-16 pt-8">
+      <section id="produtos-categoria" className="mx-auto w-full max-w-[1212px] px-6 pb-16 pt-8">
 
         {/* Busca */}
         <div className="flex lg:justify-end">
@@ -614,13 +614,13 @@ function ConteudoCategoria() {
       <section className="mx-auto w-full max-w-[1212px] px-6 pb-20 pt-[55px] xl:px-0">
         <CarrosselProdutos
           titulo="Mais populares"
-          href="/produtos"
+          href="#produtos-categoria"
           itens={populares}
         />
 
         <CarrosselProdutos
           titulo="Recém adicionados"
-          href="/produtos"
+          href="#produtos-categoria"
           itens={recentes}
           className="mt-10"
         />
